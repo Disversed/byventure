@@ -168,4 +168,9 @@
     <color name="screen_background">#EEEEEE</color>
     <color name="card_background">#FFFFFF</color>
     <color name="divider">#D6D6D6</color>
+
+
+    <!-- Danus -->
+    <color name="profile_placeholder">#C7C7C7</color>
+    <color name="profile_avatar">#BDBDBD</color>
 </resources>
