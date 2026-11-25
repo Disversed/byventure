@@ -178,6 +178,7 @@
 
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
+
     <FrameLayout
         android:id="@+id/profileContent"
         android:layout_width="match_parent"
@@ -185,23 +186,33 @@
         android:layout_weight="1"
         android:background="@color/page_background">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvPublications"
+        <!-- Страница публикаций -->
+        <include
+            android:id="@+id/pagePublications"
+            layout="@layout/profile_publications"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:padding="16dp"
-            tools:listitem="@layout/item_profile_publication" />
+            android:visibility="visible" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvArchive"
+        <!-- Страница архива -->
+        <include
+            android:id="@+id/pageArchive"
+            layout="@layout/profile_archive"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone"
-            android:clipToPadding="false"
-            android:padding="16dp"
-            tools:listitem="@layout/item_profile_trip" />
+            android:visibility="gone" />
+
+        <!-- Страница избранного -->
+        <include
+            android:id="@+id/pageFavourites"
+            layout="@layout/profile_favourites"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
     </FrameLayout>
 
 </LinearLayout>
+
+
+    </LinearLayout>
