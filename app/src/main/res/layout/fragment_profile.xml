@@ -124,7 +124,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPublications"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:checkable="true"
             android:checked="true"
@@ -143,7 +143,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnArchive"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:checkable="true"
             android:text="Архив"
@@ -161,7 +161,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFavourites"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:checkable="true"
             android:text="Избранное"
@@ -211,8 +211,5 @@
             android:visibility="gone" />
 
     </FrameLayout>
-
 </LinearLayout>
 
-
-    </LinearLayout>
