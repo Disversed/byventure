@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_marginStart="6dp"
+    android:layout_marginEnd="6dp"
+    android:layout_marginBottom="14dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card"
+        android:clipToOutline="true">
+
+        <View
+            android:id="@+id/travelImage"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:background="@color/profile_placeholder" />
+
+        <ImageButton
+            android:id="@+id/btnBookmark"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="9dp"
+            android:background="@drawable/bg_bookmark_circle"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_bookmark_feed"
+            android:contentDescription="Добавить в избранное" />
+
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvTravelTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="7dp"
+        android:layout_marginEnd="4dp"
+        android:text="Название путешествия"
+        android:textColor="@color/black"
+        android:textSize="14sp"
+        android:fontFamily="@font/rubik_family"
+        android:maxLines="3" />
+
+</LinearLayout>
