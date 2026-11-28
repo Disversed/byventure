@@ -1,3 +1,105 @@
 <resources>
-    <string name="app_name">ByTravel</string>
+    <string name="app_name">ByVenture</string>
+    <string name="main">Главная</string>
+    <string name="routes">Маршруты</string>
+    <string name="profile">Профиль</string>
+    <string name="title_activity_ui_kit_test">UiKitTestActivity</string>
+
+
+    <!-- Общее -->
+    <string name="auth_next">Далее</string>
+    <string name="auth_back">Назад</string>
+    <string name="auth_username_hint">Имя пользователя</string>
+    <string name="auth_password_hint">Пароль</string>
+
+    <!-- Вход -->
+    <string name="auth_login_title">Войти в byVenture</string>
+    <string name="auth_login_button">Войти</string>
+    <string name="auth_no_account">У вас нет аккаунта? </string>
+    <string name="auth_register_link">Зарегистрироваться</string>
+    <string name="auth_error_invalid_credentials">Неверное имя пользователя или пароль</string>
+
+    <!-- Регистрация: данные -->
+    <string name="register_title">Укажите свои данные</string>
+    <string name="register_contact_hint">Телефон или email</string>
+    <string name="register_error_contact_format">Введите корректный телефон или email</string>
+    <string name="register_error_contact_taken">Аккаунт с таким телефоном или email уже существует</string>
+    <string name="register_error_username_short">Минимум 3 символа</string>
+    <string name="register_error_username_taken">Это имя пользователя уже занято</string>
+    <string name="register_terms"><![CDATA[Продолжая, вы соглашаетесь с положениями основных документов, а также подтверждаете, что прочли их. Это <a href="https://example.com/terms">Условия предоставления услуг</a> и <a href="https://example.com/privacy">Политика конфиденциальности</a>.]]></string>
+
+    <!-- Регистрация: пароль -->
+    <string name="password_title">Создайте пароль</string>
+    <string name="password_helper">Пароль должен содержать:\n• 8 символов.\n• Латинские буквы.\n• Цифры.\n• Специальные символы.</string>
+    <string name="password_error_header">Пароль должен содержать:</string>
+    <string name="password_req_length">8 символов.</string>
+    <string name="password_req_latin">Только латинские символы.</string>
+    <string name="password_req_digits">Цифры.</string>
+    <string name="password_req_special">Специальные символы.</string>
+
+    <!-- Главная -->
+    <string name="bel_rub">%d Br</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
+    <string name="routes_create">Создать маршрут</string>
+    <string name="action_continue">Продолжить</string>
+    <string name="action_add">Добавить</string>
+    <string name="cd_close">Закрыть</string>
+
+    <string name="new_trip_title">Новый маршрут</string>
+    <string name="hint_trip_start">Дата начала поездки</string>
+    <string name="hint_trip_end">Дата завершения поездки</string>
+    <string name="picker_start_title">Дата начала поездки</string>
+    <string name="picker_end_title">Дата завершения поездки</string>
+    <string name="error_date_past">Дата начала не может быть в прошлом</string>
+    <string name="error_end_before_start">Дата завершения раньше даты начала</string>
+    <string name="error_trip_too_long">Поездка не может быть длиннее %d дней</string>
+
+    <string name="budget_trip">Бюджет поездки</string>
+    <string name="hint_budget">Сумма</string>
+    <string name="budget_categories">Категории бюджета</string>
+    <string name="category_entertainment">Развлечения</string>
+    <string name="category_food">Еда</string>
+    <string name="category_tickets">Билеты</string>
+    <string name="category_housing">Жилье</string>
+    <string name="error_budget_empty">Введите сумму бюджета</string>
+    <string name="error_budget_invalid">Некорректная сумма</string>
+    <string name="error_budget_positive">Сумма должна быть больше нуля</string>
+    <string name="error_budget_scale">Не более двух знаков после запятой</string>
+    <string name="error_budget_max">Слишком большая сумма</string>
+    <string name="error_categories">Выберите хотя бы одну категорию</string>
+
+    <string name="tickets_add">Добавить билет или бронь</string>
+    <string name="tab_booking">Бронь</string>
+    <string name="tab_transport">Билет</string>
+    <string name="hint_title">Название</string>
+    <string name="hint_category">Категория бюджета</string>
+    <string name="hint_address">Адрес</string>
+    <string name="hint_from">Откуда</string>
+    <string name="hint_to">Куда</string>
+    <string name="picker_time_title">Выберите время</string>
+    <string name="error_title_empty">Введите название</string>
+    <string name="error_title_long">Не более %d символов</string>
+    <string name="error_category_empty">Выберите категорию</string>
+    <string name="error_address_empty">Введите адрес</string>
+    <string name="error_address_long">Не более %d символов</string>
+    <string name="error_time_empty">Выберите время</string>
+    <string name="error_arrival_before_departure">Прибытие должно быть позже отправления</string>
+
+    <string name="entry_title_add">Добавить</string>
+    <string name="entry_title_edit">Изменить</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_save">Сохранить</string>
+    <string name="delete_title">Удалить карточку?</string>
+    <string name="delete_message">Это действие нельзя отменить.</string>
+
+    <string name="hint_pick_date">Выберите дату</string>
+    <string name="time_booking">Время</string>
+    <string name="time_departure">Отправление</string>
+    <string name="time_arrival">Прибытие</string>
+
+    <string name="events_add">Добавить событие</string>
+    <string name="time_event">Время</string>
+    <string name="summary_save">Сохранить маршрут</string>
 </resources>
