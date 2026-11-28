@@ -3,11 +3,50 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/white"
     tools:context=".ui.feed.FeedFragment">
 
-    <TextView
+    <!-- Экран ленты -->
+    <LinearLayout
+        android:id="@+id/feedListScreen"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:text="Hello лента путешествий" />
+        android:orientation="vertical"
+        android:background="@color/white">
+
+        <TextView
+            android:id="@+id/tvFeedTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="24dp"
+            android:paddingBottom="24dp"
+            android:text="byVenture"
+            android:textColor="@color/black"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/rubik_family" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvTravels"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="12dp"
+            android:scrollbars="none"
+            tools:listitem="@layout/item_feed_travel" />
+
+    </LinearLayout>
+
+    <!-- Экран выбранного путешествия -->
+    <include
+        android:id="@+id/travelDetailScreen"
+        layout="@layout/feed_travel_detail"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
 </FrameLayout>
