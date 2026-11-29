@@ -11,7 +11,8 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.databinding.FragmentTripSummaryBinding;
-import com.byventure.app.ui.trip.new_trip.summary.SummaryAdapter;
+import com.byventure.app.ui.trip.model.TripViewModel;
+import com.byventure.app.ui.trip.summary.SummaryAdapter;
 
 public class TripSummaryFragment extends Fragment {
 

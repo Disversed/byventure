@@ -6,11 +6,11 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
-import com.byventure.app.ui.trip.new_trip.model.BudgetCategory;
-import com.byventure.app.ui.trip.new_trip.model.SummaryRow;
-import com.byventure.app.ui.trip.new_trip.model.TripEntry;
-import com.byventure.app.ui.trip.new_trip.model.TripEvent;
-import com.byventure.app.ui.trip.new_trip.model.TripRow;
+import com.byventure.app.ui.trip.budget.BudgetCategory;
+import com.byventure.app.ui.trip.model.SummaryRow;
+import com.byventure.app.ui.trip.model.TripEntry;
+import com.byventure.app.ui.trip.model.TripEvent;
+import com.byventure.app.ui.trip.model.TripRow;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

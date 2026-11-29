@@ -1,4 +1,4 @@
-package com.byventure.app.ui.trip.new_trip.model;
+package com.byventure.app.ui.trip.model;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;

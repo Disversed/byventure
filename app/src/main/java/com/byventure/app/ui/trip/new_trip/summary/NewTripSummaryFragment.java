@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.databinding.FragmentNewTripSummaryBinding;
 import com.byventure.app.ui.trip.new_trip.NewTripViewModel;
+import com.byventure.app.ui.trip.summary.SummaryAdapter;
 
 public class NewTripSummaryFragment extends Fragment {
 

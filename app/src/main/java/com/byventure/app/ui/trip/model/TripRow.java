@@ -1,4 +1,4 @@
-package com.byventure.app.ui.trip.new_trip.model;
+package com.byventure.app.ui.trip.model;
 
 import java.time.LocalDate;
 

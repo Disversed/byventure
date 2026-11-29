@@ -11,9 +11,10 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.databinding.FragmentTripTicketsAndBooksBinding;
-import com.byventure.app.ui.trip.new_trip.model.TripEntry;
-import com.byventure.app.ui.trip.new_trip.tickets.TripEntryBottomSheet;
-import com.byventure.app.ui.trip.new_trip.tickets.TripRowAdapter;
+import com.byventure.app.ui.trip.model.TripEntry;
+import com.byventure.app.ui.trip.model.TripViewModel;
+import com.byventure.app.ui.trip.tickets.TripEntryBottomSheet;
+import com.byventure.app.ui.trip.tickets.TripRowAdapter;
 
 import java.time.LocalDate;
 

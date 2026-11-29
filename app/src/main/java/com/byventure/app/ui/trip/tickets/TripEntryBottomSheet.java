@@ -1,7 +1,6 @@
-package com.byventure.app.ui.trip.details;
+package com.byventure.app.ui.trip.tickets;
 
 import android.os.Bundle;
-import android.text.Editable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,10 +12,11 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.R;
 import com.byventure.app.databinding.SheetTripEntryBinding;
+import com.byventure.app.ui.trip.new_trip.NewTripViewModel;
 import com.byventure.app.ui.trip.new_trip.common.FieldUi;
 import com.byventure.app.ui.trip.new_trip.common.FormBottomSheet;
-import com.byventure.app.ui.trip.new_trip.model.BudgetCategory;
-import com.byventure.app.ui.trip.new_trip.model.TripEntry;
+import com.byventure.app.ui.trip.budget.BudgetCategory;
+import com.byventure.app.ui.trip.model.TripEntry;
 import com.byventure.app.ui.trip.new_trip.common.TripFormats;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
@@ -54,7 +54,7 @@ public class TripEntryBottomSheet extends FormBottomSheet {
     }
 
     private SheetTripEntryBinding b;
-    private TripViewModel vm;
+    private NewTripViewModel vm;
     private LocalDate date;
     @Nullable private String entryId;
     @Nullable private TripEntry existing;
@@ -68,7 +68,7 @@ public class TripEntryBottomSheet extends FormBottomSheet {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        vm = new ViewModelProvider(requireActivity()).get(TripViewModel.class);
+        vm = new ViewModelProvider(requireActivity()).get(NewTripViewModel.class);
         date = LocalDate.ofEpochDay(requireArguments().getLong(ARG_DATE));
         entryId = requireArguments().getString(ARG_ENTRY_ID);
         existing = entryId == null ? null : vm.findEntry(entryId);
@@ -236,16 +236,16 @@ public class TripEntryBottomSheet extends FormBottomSheet {
     private boolean validateTitle(boolean show) {
         String t = text(b.etTitle);
         String e = t.isEmpty() ? getString(R.string.error_title_empty)
-                : t.length() > TripViewModel.MAX_TITLE_LENGTH
-                ? getString(R.string.error_title_long, TripViewModel.MAX_TITLE_LENGTH) : null;
+                : t.length() > NewTripViewModel.MAX_TITLE_LENGTH
+                ? getString(R.string.error_title_long, NewTripViewModel.MAX_TITLE_LENGTH) : null;
         return check(b.tilTitle, e, show);
     }
 
     private boolean validateAddress(TextInputLayout til, TextInputEditText et, boolean show) {
         String t = text(et);
         String e = t.isEmpty() ? getString(R.string.error_address_empty)
-                : t.length() > TripViewModel.MAX_ADDRESS_LENGTH
-                ? getString(R.string.error_address_long, TripViewModel.MAX_ADDRESS_LENGTH) : null;
+                : t.length() > NewTripViewModel.MAX_ADDRESS_LENGTH
+                ? getString(R.string.error_address_long, NewTripViewModel.MAX_ADDRESS_LENGTH) : null;
         return check(til, e, show);
     }
 
@@ -281,6 +281,7 @@ public class TripEntryBottomSheet extends FormBottomSheet {
     }
 
     private void updateButton() {
+        // '&' намеренно: все валидаторы должны отработать
         boolean ok = validateTitle(false) & (category != null)
                 & validateFromAddress(false) & validateFromTime(false)
                 & validateToAddress(false) & validateToTime(false);

@@ -1,4 +1,4 @@
-package com.byventure.app.ui.trip.new_trip.events;
+package com.byventure.app.ui.trip.events;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -15,7 +15,7 @@ import com.byventure.app.ui.trip.new_trip.NewTripViewModel;
 import com.byventure.app.ui.trip.new_trip.common.FieldUi;
 import com.byventure.app.ui.trip.new_trip.common.FormBottomSheet;
 import com.byventure.app.ui.trip.new_trip.common.TripFormats;
-import com.byventure.app.ui.trip.new_trip.model.TripEvent;
+import com.byventure.app.ui.trip.model.TripEvent;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.LocalDate;

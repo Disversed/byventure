@@ -14,7 +14,9 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.byventure.app.R;
 import com.byventure.app.databinding.FragmentNewTripTicketsAndBooksBinding;
 import com.byventure.app.ui.trip.new_trip.NewTripViewModel;
-import com.byventure.app.ui.trip.new_trip.model.TripEntry;
+import com.byventure.app.ui.trip.model.TripEntry;
+import com.byventure.app.ui.trip.tickets.TripEntryBottomSheet;
+import com.byventure.app.ui.trip.tickets.TripRowAdapter;
 
 import java.time.LocalDate;
 

@@ -17,7 +17,7 @@ import com.byventure.app.R;
 import com.byventure.app.databinding.FragmentNewTripBudgetBinding;
 import com.byventure.app.ui.trip.new_trip.NewTripViewModel;
 import com.byventure.app.ui.trip.new_trip.common.SimpleTextWatcher;
-import com.byventure.app.ui.trip.new_trip.model.BudgetCategory;
+import com.byventure.app.ui.trip.budget.BudgetCategory;
 
 import java.math.BigDecimal;
 import java.util.EnumMap;

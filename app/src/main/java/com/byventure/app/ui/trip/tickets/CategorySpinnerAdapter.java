@@ -1,4 +1,4 @@
-package com.byventure.app.ui.trip.details;
+package com.byventure.app.ui.trip.tickets;
 
 import android.content.Context;
 import android.view.View;

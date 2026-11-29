@@ -1,36 +1,33 @@
-package com.byventure.app.ui.trip.new_trip.tickets;
+package com.byventure.app.ui.trip.events;
 
-import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.byventure.app.R;
 import com.byventure.app.databinding.ItemAddEntryBinding;
-import com.byventure.app.databinding.ItemTripEntryBinding;
+import com.byventure.app.databinding.ItemTripEventBinding;
 import com.byventure.app.ui.trip.new_trip.common.DateHeaderHolder;
-import com.byventure.app.ui.trip.new_trip.model.TripEntry;
-import com.byventure.app.ui.trip.new_trip.model.BudgetCategory;
 import com.byventure.app.ui.trip.new_trip.common.TripFormats;
-import com.byventure.app.ui.trip.new_trip.model.TripRow;
+import com.byventure.app.ui.trip.model.TripEvent;
+import com.byventure.app.ui.trip.model.TripRow;
 
 import java.time.LocalDate;
 
-public class TripRowAdapter extends ListAdapter<TripRow, RecyclerView.ViewHolder> {
+public class TripEventAdapter extends ListAdapter<TripRow, RecyclerView.ViewHolder> {
 
     public interface Listener {
         void onAddClick(LocalDate date);
-        void onEntryClick(TripEntry entry);
+        void onEventClick(TripEvent event);
     }
 
     private final Listener listener;
 
-    public TripRowAdapter(Listener listener) {
+    public TripEventAdapter(Listener listener) {
         super(new DiffUtil.ItemCallback<TripRow>() {
             @Override
             public boolean areItemsTheSame(@NonNull TripRow a, @NonNull TripRow b) {
@@ -39,8 +36,8 @@ public class TripRowAdapter extends ListAdapter<TripRow, RecyclerView.ViewHolder
 
             @Override
             public boolean areContentsTheSame(@NonNull TripRow a, @NonNull TripRow b) {
-                if (a instanceof TripRow.Entry && b instanceof TripRow.Entry) {
-                    return ((TripRow.Entry) a).entry.equals(((TripRow.Entry) b).entry);
+                if (a instanceof TripRow.EventItem && b instanceof TripRow.EventItem) {
+                    return ((TripRow.EventItem) a).event.equals(((TripRow.EventItem) b).event);
                 }
                 return true; // заголовок и кнопка определяются ключом
             }
@@ -60,8 +57,8 @@ public class TripRowAdapter extends ListAdapter<TripRow, RecyclerView.ViewHolder
         switch (viewType) {
             case TripRow.TYPE_HEADER:
                 return DateHeaderHolder.create(parent);
-            case TripRow.TYPE_ENTRY:
-                return new EntryHolder(ItemTripEntryBinding.inflate(inflater, parent, false));
+            case TripRow.TYPE_EVENT:
+                return new EventHolder(ItemTripEventBinding.inflate(inflater, parent, false));
             default:
                 return new AddHolder(ItemAddEntryBinding.inflate(inflater, parent, false));
         }
@@ -72,42 +69,26 @@ public class TripRowAdapter extends ListAdapter<TripRow, RecyclerView.ViewHolder
         TripRow row = getItem(position);
         if (holder instanceof DateHeaderHolder) {
             ((DateHeaderHolder) holder).bind(((TripRow.DateHeader) row).date);
-        } else if (holder instanceof EntryHolder) {
-            ((EntryHolder) holder).bind(((TripRow.Entry) row).entry);
+        } else if (holder instanceof EventHolder) {
+            ((EventHolder) holder).bind(((TripRow.EventItem) row).event);
         } else {
             ((AddHolder) holder).bind((TripRow.AddButton) row);
         }
     }
 
+    class EventHolder extends RecyclerView.ViewHolder {
+        private final ItemTripEventBinding b;
 
-
-    class EntryHolder extends RecyclerView.ViewHolder {
-        private final ItemTripEntryBinding b;
-
-        EntryHolder(ItemTripEntryBinding b) {
+        EventHolder(ItemTripEventBinding b) {
             super(b.getRoot());
             this.b = b;
         }
 
-        void bind(TripEntry e) {
-            BudgetCategory c = e.getCategory();
+        void bind(TripEvent e) {
             b.tvTitle.setText(e.getTitle());
-            b.ivCategory.setImageResource(c.iconRes);
-            b.ivCategory.setBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(itemView.getContext(), c.colorRes)));
-
-            b.tvFromAddress.setText(e.getFromAddress());
-            b.tvFromTime.setText(e.getFromTime().format(TripFormats.TIME));
-
-            if (e.isTransport()) {
-                b.tvToAddress.setText(e.getToAddress());
-                b.tvToTime.setText(e.getToTime().format(TripFormats.TIME));
-                b.groupTo.setVisibility(View.VISIBLE);
-            } else {
-                b.groupTo.setVisibility(View.GONE);
-            }
-
-            b.getRoot().setOnClickListener(v -> listener.onEntryClick(e));
+            b.tvTime.setText(e.getTime().format(TripFormats.TIME));
+            b.tvAddress.setText(e.getAddress());
+            b.getRoot().setOnClickListener(v -> listener.onEventClick(e));
         }
     }
 
@@ -120,6 +101,7 @@ public class TripRowAdapter extends ListAdapter<TripRow, RecyclerView.ViewHolder
         }
 
         void bind(TripRow.AddButton row) {
+            b.tvAdd.setText(R.string.events_add);
             b.getRoot().setOnClickListener(v -> listener.onAddClick(row.date));
         }
     }

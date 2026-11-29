@@ -1,4 +1,4 @@
-package com.byventure.app.ui.trip.new_trip.model;
+package com.byventure.app.ui.trip.budget;
 
 import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;

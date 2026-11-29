@@ -1,4 +1,4 @@
-package com.byventure.app.ui.trip.new_trip.summary;
+package com.byventure.app.ui.trip.summary;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,7 +13,7 @@ import com.byventure.app.R;
 import com.byventure.app.databinding.ItemSummaryRowBinding;
 import com.byventure.app.ui.trip.new_trip.common.DateHeaderHolder;
 import com.byventure.app.ui.trip.new_trip.common.TripFormats;
-import com.byventure.app.ui.trip.new_trip.model.SummaryRow;
+import com.byventure.app.ui.trip.model.SummaryRow;
 
 public class SummaryAdapter extends ListAdapter<SummaryRow, RecyclerView.ViewHolder> {
 
