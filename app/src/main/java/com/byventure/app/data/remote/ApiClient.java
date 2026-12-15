@@ -84,15 +84,22 @@ public final class ApiClient {
      */
     private Interceptor authInterceptor() {
         return chain -> {
-            Request original = chain.request();
-            String path = original.url().encodedPath();
+            Request original = chain.request(); // это запрос К СЕРВЕРУ, который формируется на телефоне
+            String path = original.url().encodedPath(); // забираю URL
 
+            // добавляет заголовок обычный (что внутри json)
             Request request = original.newBuilder()
                     .header("Accept", "application/json")
                     .build();
 
+
+            // Проверяется, auth-эндпоинт это или нет
+            // Если путь начинается с /api/v1/auth/ (login, register, check-availability), токен не добавляется.
             boolean authEndpoint = path.startsWith("/api/v1/auth/");
             if (!authEndpoint) {
+                // Для всех остальных запросов читается токен (который сохранен на телефон).
+                // sessionManager.getToken() берёт его из SharedPreferences (byventure_session).
+                // Если токен есть, добавляется заголовок:
                 String token = sessionManager.getToken();
                 if (token != null) {
                     request = request.newBuilder()
@@ -101,13 +108,17 @@ public final class ApiClient {
                 }
             }
 
+//          Вручную отправляю запрос к серверу и ТУТ ЖЕ ПОЛУЧАЮ ОТВЕТ
             Response response = chain.proceed(request);
 
             // 401 на запрос, который шёл с токеном, означает, что сессия отозвана.
             // На 401 при входе (неверный пароль) реакции нет.
             if (response.code() == 401 && request.header("Authorization") != null) {
                 sessionManager.handleUnauthorized();
+                // ЕСЛИ 401 - меняю LiveData-состояние unauthorizedEvent - оно триггерить экраны
+                // НА ЭТОМ УРОВНЕ УЖЕ ТУТ ВЫКИДЫВАЮ ЮЗЕРА НА АВТОРИЗАЦИЮ
             }
+
             return response;
         };
     }

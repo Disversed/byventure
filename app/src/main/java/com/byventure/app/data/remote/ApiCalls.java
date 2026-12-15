@@ -37,7 +37,6 @@ public final class ApiCalls {
                 if (call.isCanceled()) {
                     return;
                 }
-                android.util.Log.e("ApiCalls", "network failure: " + call.request().url(), t);
                 callback.onError(ApiError.network(t));
             }
         });
