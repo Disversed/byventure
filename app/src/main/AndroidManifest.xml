@@ -2,8 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 (API 37): без этого разрешения приложение не может обращаться
+         к локальной сети, в том числе к 10.0.2.2 (localhost компьютера из эмулятора). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- usesCleartextTraffic включён для локальной разработки (http://10.0.2.2:8080).
+         В продакшене сервер должен работать по HTTPS, а флаг следует убрать. -->
     <application
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"

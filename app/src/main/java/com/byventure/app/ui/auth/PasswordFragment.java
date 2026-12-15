@@ -5,22 +5,28 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.byventure.app.R;
+import com.byventure.app.data.remote.ApiError;
 import com.byventure.app.databinding.FragmentPasswordBinding;
 import com.byventure.app.ui.auth.logic.AuthViewModel;
 import com.byventure.app.ui.auth.logic.SimpleTextWatcher;
+
+import java.util.Map;
 
 public class PasswordFragment extends Fragment {
 
     private FragmentPasswordBinding binding;
     private AuthViewModel viewModel;
+    private boolean registering;
 
     @Nullable
     @Override
@@ -59,13 +65,68 @@ public class PasswordFragment extends Fragment {
 
         binding.btnNext.setOnClickListener(v -> onNextClicked());
 
+        viewModel.getRegisterLoading().observe(getViewLifecycleOwner(), loading -> {
+            registering = Boolean.TRUE.equals(loading);
+            validatePassword(viewModel.getPassword());
+        });
+
+        viewModel.getRegisterResult().observe(getViewLifecycleOwner(), result -> {
+            if (result == null) return;
+
+            if (result.isSuccess()) {
+                viewModel.clearRegisterResult();
+                viewModel.clear();
+                openTrips();
+            } else {
+                showRegisterError(result.getError());
+                viewModel.clearRegisterResult();
+            }
+        });
+
         validatePassword(viewModel.getPassword());
+    }
+
+    private void showRegisterError(@Nullable ApiError error) {
+        if (error == null) return;
+
+        if (error.isNetworkError()) {
+            Toast.makeText(requireContext(), R.string.auth_error_network, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Map<String, String> fields = error.getFieldErrors();
+        String passwordError = fields.get("password");
+        if (passwordError != null) {
+            binding.tilPassword.setError(passwordError);
+        }
+
+        // Ошибки логина/контакта относятся к предыдущим экранам,
+        // поэтому показываем их общим сообщением.
+        if (passwordError == null) {
+            Toast.makeText(requireContext(),
+                    error.getMessage().isEmpty()
+                            ? getString(R.string.auth_error_server)
+                            : error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Переход на вкладку «Маршруты» с очисткой всего стека авторизации. */
+    private void openTrips() {
+        NavHostFragment.findNavController(this).navigate(
+                R.id.tripsFragment,
+                null,
+                new NavOptions.Builder()
+                        .setPopUpTo(R.id.nav_graph, true)
+                        .setLaunchSingleTop(true)
+                        .build()
+        );
     }
 
     /** Проверяю на каждый введенный символ. */
     private void validatePassword(String password) {
         boolean valid = AuthViewModel.isPasswordValid(password);
-        binding.btnNext.setEnabled(valid);
+        binding.btnNext.setEnabled(valid && !registering);
 
         if (valid) {
             // Пароль правильный — убирать и ошибку, и helper text
@@ -101,12 +162,10 @@ public class PasswordFragment extends Fragment {
     }
 
     private void onNextClicked() {
-        // Все данные регистрации лежат в ViewModel:
-        // viewModel.getContact(), viewModel.getUsername(), viewModel.getPassword()
-
-        // TODO: пароль подходит. Здесь логика: отправить данные в базу на сервер,
-        //  затем viewModel.clear() и переход на главный экран
-        //  NavHostFragment.findNavController(this).navigate(R.id.action_passwordFragment_to_homeFragment);
+        if (registering) return;
+        binding.tilPassword.setError(null);
+        // Логин и контакт уже лежат в AuthViewModel (заполнены на предыдущем экране).
+        viewModel.register();
     }
 
     @Override
