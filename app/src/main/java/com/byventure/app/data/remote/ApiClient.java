@@ -25,6 +25,7 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 /**
+ * СИНГЛТОН
  * Единственный экземпляр Retrofit и SessionManager на всё приложение.
  * Базовый адрес задаётся в app/build.gradle.kts (BuildConfig.API_BASE_URL).
  */
