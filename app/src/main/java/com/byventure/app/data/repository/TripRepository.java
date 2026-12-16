@@ -7,8 +7,20 @@ import com.byventure.app.data.remote.ApiCalls;
 import com.byventure.app.data.remote.ApiClient;
 import com.byventure.app.data.remote.ApiError;
 import com.byventure.app.data.remote.api.ByVentureApi;
+import com.byventure.app.data.remote.dto.request.CreateEventRequest;
+import com.byventure.app.data.remote.dto.request.CreateExpenseRequest;
+import com.byventure.app.data.remote.dto.request.CreateTicketRequest;
 import com.byventure.app.data.remote.dto.request.CreateTravelPlanRequest;
+import com.byventure.app.data.remote.dto.request.UpdateBudgetRequest;
+import com.byventure.app.data.remote.dto.request.UpdateEventRequest;
+import com.byventure.app.data.remote.dto.request.UpdateExpenseRequest;
+import com.byventure.app.data.remote.dto.request.UpdateTicketRequest;
+import com.byventure.app.data.remote.dto.request.UpdateTravelRequest;
 import com.byventure.app.data.remote.dto.response.BudgetCategoryResponse;
+import com.byventure.app.data.remote.dto.response.BudgetResponse;
+import com.byventure.app.data.remote.dto.response.EventResponse;
+import com.byventure.app.data.remote.dto.response.ExpenseResponse;
+import com.byventure.app.data.remote.dto.response.TicketResponse;
 import com.byventure.app.data.remote.dto.response.TravelListItemResponse;
 import com.byventure.app.data.remote.dto.response.TravelResponse;
 
@@ -78,5 +90,98 @@ public final class TripRepository {
 
     public void getTravels(ApiCallback<List<TravelListItemResponse>> callback) {
         ApiCalls.enqueue(api.getTravels(), callback);
+    }
+
+    public void getTravel(long travelId, ApiCallback<TravelResponse> callback) {
+        ApiCalls.enqueue(api.getTravel(travelId), callback);
+    }
+
+    public void updateTravel(long travelId,
+                             UpdateTravelRequest request,
+                             ApiCallback<TravelResponse> callback) {
+        ApiCalls.enqueue(api.updateTravel(travelId, request), callback);
+    }
+
+    public void deleteTravel(long travelId, ApiCallback<Void> callback) {
+        ApiCalls.enqueueVoid(api.deleteTravel(travelId), callback);
+    }
+
+    // ---------- Бюджет и траты ----------
+
+    public void getBudget(long travelId, ApiCallback<BudgetResponse> callback) {
+        ApiCalls.enqueue(api.getBudget(travelId), callback);
+    }
+
+    public void updateBudget(long travelId,
+                             UpdateBudgetRequest request,
+                             ApiCallback<BudgetResponse> callback) {
+        ApiCalls.enqueue(api.updateBudget(travelId, request), callback);
+    }
+
+    public void getExpenses(long travelId, ApiCallback<List<ExpenseResponse>> callback) {
+        ApiCalls.enqueue(api.getExpenses(travelId), callback);
+    }
+
+    public void createExpense(long travelId,
+                              CreateExpenseRequest request,
+                              ApiCallback<ExpenseResponse> callback) {
+        ApiCalls.enqueue(api.createExpense(travelId, request), callback);
+    }
+
+    public void updateExpense(long travelId,
+                              long expenseId,
+                              UpdateExpenseRequest request,
+                              ApiCallback<ExpenseResponse> callback) {
+        ApiCalls.enqueue(api.updateExpense(travelId, expenseId, request), callback);
+    }
+
+    public void deleteExpense(long travelId, long expenseId, ApiCallback<Void> callback) {
+        ApiCalls.enqueueVoid(api.deleteExpense(travelId, expenseId), callback);
+    }
+
+    // ---------- События ----------
+
+    public void getEvents(long travelId, ApiCallback<List<EventResponse>> callback) {
+        ApiCalls.enqueue(api.getEvents(travelId), callback);
+    }
+
+    public void createEvent(long travelId,
+                            CreateEventRequest request,
+                            ApiCallback<EventResponse> callback) {
+        ApiCalls.enqueue(api.createEvent(travelId, request), callback);
+    }
+
+    public void updateEvent(long travelId,
+                            long eventId,
+                            UpdateEventRequest request,
+                            ApiCallback<EventResponse> callback) {
+        ApiCalls.enqueue(api.updateEvent(travelId, eventId, request), callback);
+    }
+
+    public void deleteEvent(long travelId, long eventId, ApiCallback<Void> callback) {
+        ApiCalls.enqueueVoid(api.deleteEvent(travelId, eventId), callback);
+    }
+
+    // ---------- Билеты и брони ----------
+
+    public void getTickets(long travelId, ApiCallback<List<TicketResponse>> callback) {
+        ApiCalls.enqueue(api.getTickets(travelId), callback);
+    }
+
+    public void createTicket(long travelId,
+                             CreateTicketRequest request,
+                             ApiCallback<TicketResponse> callback) {
+        ApiCalls.enqueue(api.createTicket(travelId, request), callback);
+    }
+
+    public void updateTicket(long travelId,
+                             long ticketId,
+                             UpdateTicketRequest request,
+                             ApiCallback<TicketResponse> callback) {
+        ApiCalls.enqueue(api.updateTicket(travelId, ticketId, request), callback);
+    }
+
+    public void deleteTicket(long travelId, long ticketId, ApiCallback<Void> callback) {
+        ApiCalls.enqueueVoid(api.deleteTicket(travelId, ticketId), callback);
     }
 }
