@@ -14,23 +14,33 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.byventure.app.R;
 import com.byventure.app.databinding.FragmentTripBudgetBinding;
 import com.byventure.app.ui.trip.details.dialogs.ChangeBudgetSheetFragment;
+import com.byventure.app.ui.trip.model.TripViewModel;
+import com.byventure.app.ui.trip.new_trip.common.TripFormats;
 
+import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 
+/**
+ * Вкладка «Бюджет» текущего путешествия.
+ *
+ * Данные берутся из TripViewModel (GET /budget и GET /expenses), а этот экран
+ * только показывает их в выбранном режиме «Весь / Сегодня» и открывает
+ * попап изменения общей суммы бюджета.
+ */
 public class TripBudgetFragment extends Fragment {
+
+    private static final String CHANGE_BUDGET_TAG = "ChangeBudgetSheet";
 
     private FragmentTripBudgetBinding binding;
     private TripBudgetViewModel viewModel;
-
-    public static TripBudgetFragment newInstance() {
-        return new TripBudgetFragment();
-    }
+    private TripViewModel tripViewModel;
+    private BudgetCategoryAdapter adapter;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        // Инициализация ViewBinding
         binding = FragmentTripBudgetBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -39,6 +49,7 @@ public class TripBudgetFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        tripViewModel = new ViewModelProvider(requireActivity()).get(TripViewModel.class);
         viewModel = new ViewModelProvider(this).get(TripBudgetViewModel.class);
 
         setupRecyclerView();
@@ -47,14 +58,17 @@ public class TripBudgetFragment extends Fragment {
 
         binding.bottomBar.btnBottomAction.setText("Настроить бюджет");
         binding.bottomBar.btnBottomAction.setOnClickListener(v -> {
-            ChangeBudgetSheetFragment bottomSheet = new ChangeBudgetSheetFragment();
-            bottomSheet.show(getParentFragmentManager(), "ChangeBudgetSheet");
+            if (getParentFragmentManager().findFragmentByTag(CHANGE_BUDGET_TAG) != null) return;
+            new ChangeBudgetSheetFragment().show(getParentFragmentManager(), CHANGE_BUDGET_TAG);
         });
+
+        tripViewModel.loadCurrentTrip();
     }
 
     private void setupRecyclerView() {
+        adapter = new BudgetCategoryAdapter();
         binding.rvBudgetCategories.setLayoutManager(new LinearLayoutManager(requireContext()));
-        // TODO: Создать и подключить CategoryBudgetAdapter для binding.rvBudgetCategories
+        binding.rvBudgetCategories.setAdapter(adapter);
     }
 
     private void setupModeSwitcher() {
@@ -71,18 +85,26 @@ public class TripBudgetFragment extends Fragment {
     }
 
     private void initObservers() {
+        // Бюджет и траты приходят из общего TripViewModel текущего путешествия.
+        tripViewModel.getBudget().observe(getViewLifecycleOwner(), viewModel::setBudget);
+        tripViewModel.getExpenses().observe(getViewLifecycleOwner(), viewModel::setExpenses);
+
         // Наблюдаем за изменением финансовых показателей
         viewModel.getBudgetSummary().observe(getViewLifecycleOwner(), summary -> {
             if (summary != null) {
                 updateBudgetUI(summary.planned, summary.spent, summary.remaining);
+            } else {
+                binding.tvBudgetPlanned.setText(R.string.money_placeholder);
+                binding.tvBudgetSpent.setText(R.string.money_placeholder);
+                binding.tvBudgetRemaining.setText(R.string.money_placeholder);
             }
         });
 
         // Наблюдаем за списком категорий трат
         viewModel.getCategoriesList().observe(getViewLifecycleOwner(), categories -> {
-            if (categories != null) {
-                updateCategoriesAdapterStub(categories);
-            }
+            adapter.submitList(categories == null
+                    ? Collections.<TripBudgetViewModel.CategoryExpenseModel>emptyList()
+                    : categories);
         });
 
         // Синхронизация состояния кнопок при программном изменении режима
@@ -95,19 +117,19 @@ public class TripBudgetFragment extends Fragment {
         });
     }
 
-    private void updateBudgetUI(int planned, int spent, int remaining) {
-        binding.tvBudgetPlanned.setText(getString(R.string.bel_rub, planned));
-        binding.tvBudgetSpent.setText(getString(R.string.bel_rub, spent));
-        binding.tvBudgetRemaining.setText(getString(R.string.bel_rub, remaining));
-    }
-
-    private void updateCategoriesAdapterStub(List<TripBudgetViewModel.CategoryExpenseModel> categories) {
-        // TODO: Передать список в адаптер RecyclerView
+    private void updateBudgetUI(BigDecimal planned, BigDecimal spent, BigDecimal remaining) {
+        binding.tvBudgetPlanned.setText(requireContext().getString(
+                R.string.bel_rub, TripFormats.money(planned)));
+        binding.tvBudgetSpent.setText(requireContext().getString(
+                R.string.bel_rub, TripFormats.money(spent)));
+        binding.tvBudgetRemaining.setText(requireContext().getString(
+                R.string.bel_rub, TripFormats.money(remaining)));
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        binding = null; // Предотвращаем утечки памяти
+        binding.rvBudgetCategories.setAdapter(null);
+        binding = null;
     }
 }

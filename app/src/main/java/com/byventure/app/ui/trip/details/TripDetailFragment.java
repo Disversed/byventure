@@ -5,12 +5,14 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import com.byventure.app.databinding.FragmentTripDetailBinding;
+import com.byventure.app.ui.trip.model.TripViewModel;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 public class TripDetailFragment extends Fragment {
@@ -28,6 +30,12 @@ public class TripDetailFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // Если экран открыт не с главного экрана (например, после пересоздания),
+        // данные текущей поездки уже лежат в TripViewModel; повторный запрос не нужен.
+        TripViewModel tripViewModel =
+                new ViewModelProvider(requireActivity()).get(TripViewModel.class);
+        tripViewModel.loadCurrentTrip();
+
         TripPagerAdapter pagerAdapter = new TripPagerAdapter(this);
         binding.viewPager.setAdapter(pagerAdapter);
 
@@ -37,6 +45,11 @@ public class TripDetailFragment extends Fragment {
             tab.setText(titles[position]);
         }).attach();
 
+        // Какую вкладку открыть: 0 — маршрут, 1 — бюджет, 2 — события, 3 — билеты.
+        int initialTab = getArguments() == null ? 0 : getArguments().getInt("initialTab", 0);
+        if (initialTab >= 0 && initialTab < titles.length) {
+            binding.viewPager.setCurrentItem(initialTab, false);
+        }
     }
 
     @Override

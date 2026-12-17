@@ -40,7 +40,7 @@
     <string name="password_req_special">Специальные символы.</string>
 
     <!-- Главная -->
-    <string name="bel_rub">%d Br</string>
+    <string name="bel_rub">%s Br</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 
@@ -108,4 +108,18 @@
     <string name="summary_saved">Маршрут успешно сохранён</string>
     <string name="summary_save_error">Не удалось сохранить маршрут: %1$s</string>
     <string name="summary_save_invalid_data">Не удалось подготовить данные маршрута</string>
+
+    <!-- Текущее путешествие и бюджет -->
+    <string name="budget_title">Бюджет поездки</string>
+    <string name="budget_not_set">Бюджет не задан</string>
+    <string name="budget_update_saving">Сохранение…</string>
+    <string name="receipt_saving">Добавление…</string>
+    <string name="receipt_no_categories">Сначала настройте бюджет поездки</string>
+    <string name="receipt_select_category">Выберите категорию траты</string>
+    <string name="receipt_select_category_error">Выберите категорию траты</string>
+    <string name="receipt_category_helper">Платеж добавится в выбранную категорию</string>
+    <string name="route_no_points">Нет запланированных точек</string>
+    <string name="route_empty_time">—</string>
+    <string name="money_placeholder">— Br</string>
+    <string name="trip_not_loaded">Поездка ещё не загружена</string>
 </resources>

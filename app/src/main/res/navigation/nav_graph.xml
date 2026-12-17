@@ -9,11 +9,20 @@
         android:id="@+id/mainFragment"
         android:name="com.byventure.app.ui.main.MainFragment"
         android:label="Маршрут"
-        tools:layout="@layout/fragment_main" />
+        tools:layout="@layout/fragment_main">
+        <action
+            android:id="@+id/action_main_to_tripDetail"
+            app:destination="@id/tripDetailFragment" />
+    </fragment>
     <fragment
         android:id="@+id/tripDetailFragment"
         android:name="com.byventure.app.ui.trip.details.TripDetailFragment"
-        android:label="TripDetailFragment" />
+        android:label="Текущее путешествие">
+        <argument
+            android:name="initialTab"
+            android:defaultValue="0"
+            app:argType="integer" />
+    </fragment>
 
     <fragment
         android:id="@+id/feedFragment"

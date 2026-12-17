@@ -1,11 +1,30 @@
 package com.byventure.app.ui.trip.model;
 
+import android.app.Application;
+
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
+import com.byventure.app.data.mapper.TripResponseMapper;
+import com.byventure.app.data.remote.ApiCallback;
+import com.byventure.app.data.remote.ApiError;
+import com.byventure.app.data.remote.dto.request.CreateEventRequest;
+import com.byventure.app.data.remote.dto.request.CreateExpenseRequest;
+import com.byventure.app.data.remote.dto.request.CreateTicketRequest;
+import com.byventure.app.data.remote.dto.request.UpdateBudgetRequest;
+import com.byventure.app.data.remote.dto.request.UpdateEventRequest;
+import com.byventure.app.data.remote.dto.request.UpdateTicketRequest;
+import com.byventure.app.data.remote.dto.response.BudgetCategoryBreakdownResponse;
+import com.byventure.app.data.remote.dto.response.BudgetResponse;
+import com.byventure.app.data.remote.dto.response.EventResponse;
+import com.byventure.app.data.remote.dto.response.ExpenseResponse;
+import com.byventure.app.data.remote.dto.response.TicketResponse;
+import com.byventure.app.data.remote.dto.response.TravelResponse;
+import com.byventure.app.data.repository.TripRepository;
 import com.byventure.app.ui.trip.budget.BudgetCategory;
 
 import java.math.BigDecimal;
@@ -14,24 +33,39 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
-public class TripViewModel extends ViewModel {
+/**
+ * Состояние текущего путешествия (вкладка «Маршруты» → MainFragment и экран деталей).
+ *
+ * ViewModel живёт на уровне Activity: одни и те же данные используют главный экран,
+ * вкладки «Маршрут / Бюджет / События / Билеты» и попапы редактирования.
+ * Источник данных — сервер: GET /travels/current, /budget, /expenses, /events, /tickets.
+ */
+public class TripViewModel extends AndroidViewModel {
 
     public static final int MAX_TRIP_DAYS = 60;
     public static final int MAX_TITLE_LENGTH = 60;
     public static final int MAX_ADDRESS_LENGTH = 120;
     public static final BigDecimal MAX_BUDGET = new BigDecimal("100000000");
 
-    // ---- даты ----
+    private final TripRepository tripRepository;
+
+    // ---- поездка ----
+    private final MutableLiveData<TravelResponse> travel = new MutableLiveData<>();
     private final MutableLiveData<LocalDate> startDate = new MutableLiveData<>();
     private final MutableLiveData<LocalDate> endDate = new MutableLiveData<>();
+    @Nullable private Long travelId;
 
-    // ---- бюджет ----
-    @Nullable private BigDecimal budget;
-    private final Set<BudgetCategory> selectedCategories = EnumSet.noneOf(BudgetCategory.class);
+    // ---- бюджет и траты ----
+    private final MutableLiveData<BudgetResponse> budget = new MutableLiveData<>();
+    private final MutableLiveData<List<ExpenseResponse>> expenses =
+            new MutableLiveData<>(Collections.<ExpenseResponse>emptyList());
 
     // ---- брони и билеты ----
     private final MutableLiveData<List<TripEntry>> entries =
@@ -46,11 +80,19 @@ public class TripViewModel extends ViewModel {
     // ---- итоговый маршрут ----
     private final MediatorLiveData<List<SummaryRow>> summaryRows = new MediatorLiveData<>();
 
+    // ---- загрузка ----
+    private final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
+    private final MutableLiveData<ApiError> loadError = new MutableLiveData<>();
+    private boolean loadingInProgress;
+
     private interface DayContent {
         void addRowsFor(LocalDate day, List<TripRow> out);
     }
 
-    public TripViewModel() {
+    public TripViewModel(@NonNull Application application) {
+        super(application);
+        tripRepository = new TripRepository(application);
+
         rows.addSource(startDate, v -> rebuildRows());
         rows.addSource(endDate, v -> rebuildRows());
         rows.addSource(entries, v -> rebuildRows());
@@ -60,69 +102,183 @@ public class TripViewModel extends ViewModel {
         eventRows.addSource(events, v -> rebuildEventRows());
 
         summaryRows.addSource(events, v -> rebuildSummary());
-
-        populateSampleData();
+        summaryRows.addSource(entries, v -> rebuildSummary());
     }
 
-    public void populateSampleData() {
-        LocalDate start = LocalDate.now().plusDays(7);
-        LocalDate end = start.plusDays(2);
+    // ================= загрузка с сервера =================
 
-        setStartDate(start);
-        setEndDate(end);
+    public LiveData<TravelResponse> getTravel() { return travel; }
+    public LiveData<BudgetResponse> getBudget() { return budget; }
+    public LiveData<List<ExpenseResponse>> getExpenses() { return expenses; }
+    public LiveData<Boolean> getLoading() { return loading; }
+    public LiveData<ApiError> getLoadError() { return loadError; }
 
-        Set<BudgetCategory> categories = EnumSet.of(
-                BudgetCategory.HOUSING,
-                BudgetCategory.FOOD,
-                BudgetCategory.TICKETS,
-                BudgetCategory.ENTERTAINMENT
-        );
-        setBudget(new BigDecimal("1000"), categories);
+    public boolean hasTravel() {
+        return travelId != null && travel.getValue() != null;
+    }
 
-        // Бронь
-        addEntry(TripEntry.booking(
-                "entry-1",
-                start,
-                "Отель «Центральный»",
-                BudgetCategory.HOUSING,
-                "пр. Машерова, 15",
-                LocalTime.of(14, 0)
-        ));
+    /**
+     * Загружает текущую поездку и все её данные (бюджет, траты, события, билеты).
+     *
+     * Если поездки нет, сервер отвечает 404 TRAVEL_NOT_FOUND — это не ошибка:
+     * вкладка «Маршруты» просто остаётся на экране создания нового маршрута.
+     *
+     * Повторный вызов во время загрузки игнорируется; если данные уже загружены,
+     * запрос тоже не повторяется (для принудительного обновления — reloadCurrentTrip()).
+     */
+    public void loadCurrentTrip() {
+        loadCurrentTrip(false);
+    }
 
-        // Билет на транспорт
-        addEntry(TripEntry.transportTicket(
-                "entry-2",
-                start.plusDays(1),
-                "Поезд в Брест",
-                BudgetCategory.TICKETS,
-                "Минск-Пассажирский",
-                LocalTime.of(8, 30),
-                "Брест-Центральный",
-                LocalTime.of(12, 15)
-        ));
+    public void reloadCurrentTrip() {
+        loadCurrentTrip(true);
+    }
 
-        // События: (id, date, title, address, time)
-        addEvent(TripEvent.create(
-                "event-1",
-                start,
-                "Прогулка по мемориальному комплексу",
-                "Брестская крепость",
-                LocalTime.of(10, 0)
-        ));
-        addEvent(TripEvent.create(
-                "event-2",
-                start,
-                "Обед на пешеходной улице",
-                "ул. Советская, 25",
-                LocalTime.of(14, 30)
-        ));
-        addEvent(TripEvent.create(
-                "event-3",
-                start.plusDays(1),
-                "Экскурсия по заповеднику",
-                "Беловежская пуща",
-                LocalTime.of(11, 0)
-        ));
+    private void loadCurrentTrip(boolean force) {
+        if (loadingInProgress) return;
+        if (!force && hasTravel()) return;
+
+        loadingInProgress = true;
+        loading.setValue(true);
+        loadError.setValue(null);
+
+        tripRepository.getCurrentTravel(new ApiCallback<TravelResponse>() {
+            @Override
+            public void onSuccess(TravelResponse data) {
+                if (data == null || data.getId() == null) {
+                    loadingInProgress = false;
+                    loading.setValue(false);
+                    loadError.setValue(ApiError.local("Сервер не вернул данные поездки"));
+                    return;
+                }
+                travelId = data.getId();
+                applyTravel(data);
+                loadTripDetails(data.getId());
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                loadingInProgress = false;
+                loading.setValue(false);
+                if (isTravelNotFound(error)) {
+                    travelId = null;
+                    travel.setValue(null);
+                }
+                loadError.setValue(error);
+            }
+        });
+    }
+
+    private void applyTravel(TravelResponse data) {
+        travel.setValue(data);
+        startDate.setValue(data.getStartDate());
+        endDate.setValue(data.getEndDate());
+    }
+
+    /**
+     * После поездки параллельно подтягиваются её разделы.
+     * Ошибка «бюджет не найден» (404 BUDGET_NOT_FOUND) допустима — бюджет мог не задаваться.
+     */
+    private void loadTripDetails(long id) {
+        final AtomicInteger pending = new AtomicInteger(4);
+
+        tripRepository.getBudget(id, new ApiCallback<BudgetResponse>() {
+            @Override
+            public void onSuccess(BudgetResponse data) {
+                budget.setValue(data);
+                finishDetailRequest(pending);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                if (isBudgetNotFound(error)) {
+                    budget.setValue(null);
+                } else {
+                    recordLoadError(error);
+                }
+                finishDetailRequest(pending);
+            }
+        });
+
+        tripRepository.getExpenses(id, new ApiCallback<List<ExpenseResponse>>() {
+            @Override
+            public void onSuccess(List<ExpenseResponse> data) {
+                expenses.setValue(data == null
+                        ? Collections.<ExpenseResponse>emptyList()
+                        : Collections.unmodifiableList(new ArrayList<>(data)));
+                finishDetailRequest(pending);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                recordLoadError(error);
+                finishDetailRequest(pending);
+            }
+        });
+
+        tripRepository.getEvents(id, new ApiCallback<List<EventResponse>>() {
+            @Override
+            public void onSuccess(List<EventResponse> data) {
+                List<TripEvent> mapped = new ArrayList<>();
+                if (data != null) {
+                    for (EventResponse response : data) {
+                        mapped.add(TripResponseMapper.toTripEvent(response));
+                    }
+                }
+                Collections.sort(mapped, TripEvent.COMPARATOR);
+                events.setValue(Collections.unmodifiableList(mapped));
+                finishDetailRequest(pending);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                recordLoadError(error);
+                finishDetailRequest(pending);
+            }
+        });
+
+        tripRepository.getTickets(id, new ApiCallback<List<TicketResponse>>() {
+            @Override
+            public void onSuccess(List<TicketResponse> data) {
+                List<TripEntry> mapped = new ArrayList<>();
+                if (data != null) {
+                    for (TicketResponse response : data) {
+                        TripEntry entry = TripResponseMapper.toTripEntry(response);
+                        if (entry != null) mapped.add(entry);
+                    }
+                }
+                Collections.sort(mapped, TripEntry.COMPARATOR);
+                entries.setValue(Collections.unmodifiableList(mapped));
+                finishDetailRequest(pending);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                recordLoadError(error);
+                finishDetailRequest(pending);
+            }
+        });
+    }
+
+    private void finishDetailRequest(AtomicInteger pending) {
+        if (pending.decrementAndGet() == 0) {
+            loadingInProgress = false;
+            loading.setValue(false);
+        }
+    }
+
+    private void recordLoadError(ApiError error) {
+        if (loadError.getValue() == null) {
+            loadError.setValue(error);
+        }
+    }
+
+    public static boolean isTravelNotFound(@Nullable ApiError error) {
+        return error != null && "TRAVEL_NOT_FOUND".equals(error.getCode());
+    }
+
+    private static boolean isBudgetNotFound(@Nullable ApiError error) {
+        return error != null && "BUDGET_NOT_FOUND".equals(error.getCode());
     }
 
     // ================= даты =================
@@ -132,29 +288,120 @@ public class TripViewModel extends ViewModel {
     public void setEndDate(@Nullable LocalDate d) { endDate.setValue(d); }
 
     // ================= бюджет =================
-    @Nullable public BigDecimal getBudgetValue() { return budget; }
 
-    public Set<BudgetCategory> getSelectedCategoriesValue() {
-        Set<BudgetCategory> copy = EnumSet.noneOf(BudgetCategory.class);
-        copy.addAll(selectedCategories);
-        return copy;
+    /**
+     * Обновляет только сумму бюджета, не меняя набор категорий
+     * (categoryIds == null в PUT /budget означает «оставить текущие»).
+     *
+     * Если бюджета ещё нет (поездка создана без него), сервер требует хотя бы одну
+     * категорию — в этом случае подставляем все категории из справочника.
+     */
+    public void updateBudget(BigDecimal totalAmount, ApiCallback<BudgetResponse> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
+        }
+
+        if (budget.getValue() != null) {
+            sendBudgetUpdate(id, totalAmount, null, callback);
+            return;
+        }
+
+        tripRepository.loadCategoryIds(new ApiCallback<Map<String, Integer>>() {
+            @Override
+            public void onSuccess(Map<String, Integer> categoryIds) {
+                List<Integer> allIds = new ArrayList<>(categoryIds.values());
+                sendBudgetUpdate(id, totalAmount, allIds, callback);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
     }
 
-    public List<BudgetCategory> getSelectedCategoryList() { return new ArrayList<>(selectedCategories); }
+    private void sendBudgetUpdate(long id,
+                                  BigDecimal totalAmount,
+                                  @Nullable List<Integer> categoryIds,
+                                  ApiCallback<BudgetResponse> callback) {
+        tripRepository.updateBudget(id, new UpdateBudgetRequest(totalAmount, null, categoryIds),
+                new ApiCallback<BudgetResponse>() {
+                    @Override
+                    public void onSuccess(BudgetResponse data) {
+                        budget.setValue(data);
+                        callback.onSuccess(data);
+                    }
 
-    public void setBudget(BigDecimal value, Set<BudgetCategory> categories) {
-        budget = value;
-        selectedCategories.clear();
-        selectedCategories.addAll(categories);
+                    @Override
+                    public void onError(ApiError error) {
+                        callback.onError(error);
+                    }
+                });
+    }
 
-        // записи с категорией, которую сняли, удаляем
-        List<TripEntry> current = entries.getValue();
-        if (current == null) return;
-        List<TripEntry> kept = new ArrayList<>();
-        for (TripEntry e : current) {
-            if (selectedCategories.contains(e.getCategory())) kept.add(e);
+    public void addExpense(int categoryId,
+                           String title,
+                           BigDecimal amount,
+                           LocalDate expenseDate,
+                           ApiCallback<ExpenseResponse> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
         }
-        if (kept.size() != current.size()) entries.setValue(Collections.unmodifiableList(kept));
+
+        tripRepository.createExpense(id,
+                new CreateExpenseRequest(categoryId, title, amount, expenseDate),
+                new ApiCallback<ExpenseResponse>() {
+                    @Override
+                    public void onSuccess(ExpenseResponse data) {
+                        // Сервер пересчитывает spent/remaining сам — забираем свежий бюджет и траты.
+                        reloadBudgetAndExpenses(id);
+                        callback.onSuccess(data);
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+                        callback.onError(error);
+                    }
+                });
+    }
+
+    private void reloadBudgetAndExpenses(long id) {
+        final AtomicInteger pending = new AtomicInteger(2);
+
+        tripRepository.getBudget(id, new ApiCallback<BudgetResponse>() {
+            @Override
+            public void onSuccess(BudgetResponse data) {
+                budget.setValue(data);
+                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                if (isBudgetNotFound(error)) budget.setValue(null);
+                recordLoadError(error);
+                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+            }
+        });
+
+        tripRepository.getExpenses(id, new ApiCallback<List<ExpenseResponse>>() {
+            @Override
+            public void onSuccess(List<ExpenseResponse> data) {
+                expenses.setValue(data == null
+                        ? Collections.<ExpenseResponse>emptyList()
+                        : Collections.unmodifiableList(new ArrayList<>(data)));
+                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                recordLoadError(error);
+                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+            }
+        });
     }
 
     // ================= брони и билеты =================
@@ -163,34 +410,161 @@ public class TripViewModel extends ViewModel {
 
     @Nullable
     public TripEntry findEntry(String id) {
-        for (TripEntry e : entries.getValue()) {
+        List<TripEntry> list = entries.getValue();
+        if (list == null) return null;
+        for (TripEntry e : list) {
             if (e.getId().equals(id)) return e;
         }
         return null;
     }
 
-    public void addEntry(TripEntry entry) {
-        List<TripEntry> list = new ArrayList<>(entries.getValue());
-        list.add(entry);
-        Collections.sort(list, TripEntry.COMPARATOR);
-        entries.setValue(Collections.unmodifiableList(list));
+    /** Категории, выбранные в бюджете поездки (в порядке ответа сервера). */
+    public List<BudgetCategory> getSelectedCategoryList() {
+        List<BudgetCategory> result = new ArrayList<>();
+        BudgetResponse b = budget.getValue();
+        if (b == null || b.getCategories() == null) return result;
+        for (BudgetCategoryBreakdownResponse item : b.getCategories()) {
+            BudgetCategory category = BudgetCategory.fromCode(item.getCode());
+            if (category != null && !result.contains(category)) result.add(category);
+        }
+        return result;
     }
 
-    public void updateEntry(TripEntry updated) {
-        List<TripEntry> list = new ArrayList<>();
-        for (TripEntry e : entries.getValue()) {
-            list.add(e.getId().equals(updated.getId()) ? updated : e);
+    public void addEntry(TripEntry entry, ApiCallback<TripEntry> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
         }
-        Collections.sort(list, TripEntry.COMPARATOR);
-        entries.setValue(Collections.unmodifiableList(list));
+        final Integer categoryId = categoryIdFor(entry.getCategory());
+        if (categoryId == null) {
+            callback.onError(ApiError.local("Категория не найдена в бюджете поездки"));
+            return;
+        }
+
+        CreateTicketRequest request = new CreateTicketRequest(
+                entry.getType().name(),
+                categoryId,
+                entry.getTitle(),
+                entry.getDate(),
+                entry.getFromAddress(),
+                entry.getFromTime(),
+                entry.isTransport() ? entry.getToAddress() : null,
+                entry.isTransport() ? entry.getToTime() : null
+        );
+        tripRepository.createTicket(id, request, new ApiCallback<TicketResponse>() {
+            @Override
+            public void onSuccess(TicketResponse data) {
+                TripEntry mapped = TripResponseMapper.toTripEntry(data);
+                if (mapped == null) {
+                    callback.onError(ApiError.local("Сервер вернул неизвестную категорию билета"));
+                    return;
+                }
+                List<TripEntry> list = new ArrayList<>(entries.getValue());
+                list.add(mapped);
+                Collections.sort(list, TripEntry.COMPARATOR);
+                entries.setValue(Collections.unmodifiableList(list));
+                callback.onSuccess(mapped);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
     }
 
-    public void removeEntry(String id) {
-        List<TripEntry> list = new ArrayList<>();
-        for (TripEntry e : entries.getValue()) {
-            if (!e.getId().equals(id)) list.add(e);
+    public void updateEntry(TripEntry updated, ApiCallback<TripEntry> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
         }
-        entries.setValue(Collections.unmodifiableList(list));
+        final Long ticketId = parseId(updated.getId());
+        if (ticketId == null) {
+            callback.onError(ApiError.local("Некорректный идентификатор билета"));
+            return;
+        }
+        final Integer categoryId = categoryIdFor(updated.getCategory());
+        if (categoryId == null) {
+            callback.onError(ApiError.local("Категория не найдена в бюджете поездки"));
+            return;
+        }
+
+        UpdateTicketRequest request = new UpdateTicketRequest(
+                updated.getType().name(),
+                categoryId,
+                updated.getTitle(),
+                updated.getDate(),
+                updated.getFromAddress(),
+                updated.getFromTime(),
+                updated.isTransport() ? updated.getToAddress() : null,
+                updated.isTransport() ? updated.getToTime() : null
+        );
+        tripRepository.updateTicket(id, ticketId, request, new ApiCallback<TicketResponse>() {
+            @Override
+            public void onSuccess(TicketResponse data) {
+                TripEntry mapped = TripResponseMapper.toTripEntry(data);
+                if (mapped == null) {
+                    callback.onError(ApiError.local("Сервер вернул неизвестную категорию билета"));
+                    return;
+                }
+                List<TripEntry> list = new ArrayList<>(entries.getValue());
+                for (int i = 0; i < list.size(); i++) {
+                    if (list.get(i).getId().equals(updated.getId())) {
+                        list.set(i, mapped);
+                        break;
+                    }
+                }
+                Collections.sort(list, TripEntry.COMPARATOR);
+                entries.setValue(Collections.unmodifiableList(list));
+                callback.onSuccess(mapped);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
+    }
+
+    public void removeEntry(String entryId, ApiCallback<Void> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
+        }
+        final Long ticketId = parseId(entryId);
+        if (ticketId == null) {
+            callback.onError(ApiError.local("Некорректный идентификатор билета"));
+            return;
+        }
+        tripRepository.deleteTicket(id, ticketId, new ApiCallback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                List<TripEntry> list = new ArrayList<>(entries.getValue());
+                for (int i = list.size() - 1; i >= 0; i--) {
+                    if (list.get(i).getId().equals(entryId)) list.remove(i);
+                }
+                entries.setValue(Collections.unmodifiableList(list));
+                callback.onSuccess(null);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
+    }
+
+    @Nullable
+    private Integer categoryIdFor(BudgetCategory category) {
+        BudgetResponse b = budget.getValue();
+        if (b == null || b.getCategories() == null) return null;
+        for (BudgetCategoryBreakdownResponse item : b.getCategories()) {
+            if (category.name().equalsIgnoreCase(item.getCode())) return item.getId();
+        }
+        return null;
     }
 
     // ================= события =================
@@ -199,51 +573,127 @@ public class TripViewModel extends ViewModel {
 
     @Nullable
     public TripEvent findEvent(String id) {
-        for (TripEvent e : events.getValue()) {
+        List<TripEvent> list = events.getValue();
+        if (list == null) return null;
+        for (TripEvent e : list) {
             if (e.getId().equals(id)) return e;
         }
         return null;
     }
 
-    public void addEvent(TripEvent event) {
-        List<TripEvent> list = new ArrayList<>(events.getValue());
-        list.add(event);
-        Collections.sort(list, TripEvent.COMPARATOR);
-        events.setValue(Collections.unmodifiableList(list));
+    public void addEvent(TripEvent event, ApiCallback<TripEvent> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
+        }
+        CreateEventRequest request = new CreateEventRequest(
+                event.getTitle(),
+                event.getAddress(),
+                event.getDate(),
+                event.getTime()
+        );
+        tripRepository.createEvent(id, request, new ApiCallback<EventResponse>() {
+            @Override
+            public void onSuccess(EventResponse data) {
+                TripEvent mapped = TripResponseMapper.toTripEvent(data);
+                List<TripEvent> list = new ArrayList<>(events.getValue());
+                list.add(mapped);
+                Collections.sort(list, TripEvent.COMPARATOR);
+                events.setValue(Collections.unmodifiableList(list));
+                callback.onSuccess(mapped);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
     }
 
-    public void updateEvent(TripEvent updated) {
-        List<TripEvent> list = new ArrayList<>();
-        for (TripEvent e : events.getValue()) {
-            list.add(e.getId().equals(updated.getId()) ? updated : e);
+    public void updateEvent(TripEvent updated, ApiCallback<TripEvent> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
         }
-        Collections.sort(list, TripEvent.COMPARATOR);
-        events.setValue(Collections.unmodifiableList(list));
+        final Long eventId = parseId(updated.getId());
+        if (eventId == null) {
+            callback.onError(ApiError.local("Некорректный идентификатор события"));
+            return;
+        }
+        UpdateEventRequest request = new UpdateEventRequest(
+                updated.getTitle(),
+                updated.getAddress(),
+                updated.getDate(),
+                updated.getTime()
+        );
+        tripRepository.updateEvent(id, eventId, request, new ApiCallback<EventResponse>() {
+            @Override
+            public void onSuccess(EventResponse data) {
+                TripEvent mapped = TripResponseMapper.toTripEvent(data);
+                List<TripEvent> list = new ArrayList<>(events.getValue());
+                for (int i = 0; i < list.size(); i++) {
+                    if (list.get(i).getId().equals(updated.getId())) {
+                        list.set(i, mapped);
+                        break;
+                    }
+                }
+                Collections.sort(list, TripEvent.COMPARATOR);
+                events.setValue(Collections.unmodifiableList(list));
+                callback.onSuccess(mapped);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
     }
 
-    public void removeEvent(String id) {
-        List<TripEvent> list = new ArrayList<>();
-        for (TripEvent e : events.getValue()) {
-            if (!e.getId().equals(id)) list.add(e);
+    public void removeEvent(String eventId, ApiCallback<Void> callback) {
+        final Long id = travelId;
+        if (id == null) {
+            callback.onError(ApiError.local("Поездка ещё не загружена"));
+            return;
         }
-        events.setValue(Collections.unmodifiableList(list));
+        final Long serverId = parseId(eventId);
+        if (serverId == null) {
+            callback.onError(ApiError.local("Некорректный идентификатор события"));
+            return;
+        }
+        tripRepository.deleteEvent(id, serverId, new ApiCallback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                List<TripEvent> list = new ArrayList<>(events.getValue());
+                for (int i = list.size() - 1; i >= 0; i--) {
+                    if (list.get(i).getId().equals(eventId)) list.remove(i);
+                }
+                events.setValue(Collections.unmodifiableList(list));
+                callback.onSuccess(null);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
+    }
+
+    @Nullable
+    private Long parseId(String id) {
+        try {
+            return Long.parseLong(id);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     // ================= итоговый маршрут =================
     public LiveData<List<SummaryRow>> getSummaryRows() { return summaryRows; }
 
-    // ================= сброс =================
-    /** Начало нового флоу создания маршрута. */
-    public void reset() {
-        budget = null;
-        selectedCategories.clear();
-        entries.setValue(Collections.<TripEntry>emptyList());
-        events.setValue(Collections.<TripEvent>emptyList());
-        startDate.setValue(null);
-        endDate.setValue(null);
-    }
-
     // ================= построение списков =================
+
     private void rebuildRows() {
         rows.setValue(buildDays((day, out) -> {
             for (TripEntry e : entries.getValue()) {
@@ -265,7 +715,6 @@ public class TripViewModel extends ViewModel {
         List<TripRow> result = new ArrayList<>();
         LocalDate s = startDate.getValue();
         LocalDate e = endDate.getValue();
-        // защита от некорректного черновика дат (пока пользователь выбирает их в попапе)
         if (s == null || e == null || ChronoUnit.DAYS.between(s, e) >= MAX_TRIP_DAYS) return result;
 
         for (LocalDate d = s; !d.isAfter(e); d = d.plusDays(1)) {
@@ -277,26 +726,92 @@ public class TripViewModel extends ViewModel {
     }
 
     /**
-     * Итоговый маршрут: пока только события. Чтобы добавить брони и билеты, объедините их с events
-     * в один список точек (дата, время, текст), отсортируйте и пройдите так же, как ниже.
+     * Итоговый маршрут: события и билеты/брони в одном таймлайне по дням.
+     * Транспортный билет даёт две точки — отправление и прибытие;
+     * бронь — одну точку (место бронирования).
      */
     private void rebuildSummary() {
+        List<SummaryPoint> points = new ArrayList<>();
+
+        List<TripEvent> eventList = events.getValue();
+        if (eventList != null) {
+            for (TripEvent e : eventList) {
+                points.add(new SummaryPoint(
+                        "event:" + e.getId(),
+                        e.getDate(),
+                        e.getTime(),
+                        e.getAddress(),
+                        0
+                ));
+            }
+        }
+
+        List<TripEntry> entryList = entries.getValue();
+        if (entryList != null) {
+            for (TripEntry e : entryList) {
+                points.add(new SummaryPoint(
+                        "entry:" + e.getId() + ":from",
+                        e.getDate(),
+                        e.getFromTime(),
+                        e.getFromAddress(),
+                        1
+                ));
+                if (e.isTransport() && e.getToTime() != null && e.getToAddress() != null) {
+                    points.add(new SummaryPoint(
+                            "entry:" + e.getId() + ":to",
+                            e.getDate(),
+                            e.getToTime(),
+                            e.getToAddress(),
+                            1
+                    ));
+                }
+            }
+        }
+
+        Collections.sort(points, SUMMARY_POINT_COMPARATOR);
+
         List<SummaryRow> result = new ArrayList<>();
-        List<TripEvent> list = events.getValue(); // уже отсортирован по дате и времени
         int i = 0;
-        while (i < list.size()) {
-            LocalDate day = list.get(i).getDate();
+        while (i < points.size()) {
+            LocalDate day = points.get(i).date;
             int j = i;
-            while (j < list.size() && list.get(j).getDate().equals(day)) j++;
+            while (j < points.size() && points.get(j).date.equals(day)) j++;
 
             result.add(new SummaryRow.DateHeader(day));
             for (int k = i; k < j; k++) {
-                TripEvent ev = list.get(k);
-                result.add(new SummaryRow.Point(ev.getId(), ev.getTime(), ev.getAddress(),
-                        k == i, k == j - 1));
+                SummaryPoint p = points.get(k);
+                result.add(new SummaryRow.Point(
+                        p.id,
+                        p.time,
+                        p.address,
+                        k == i,
+                        k == j - 1
+                ));
             }
             i = j;
         }
         summaryRows.setValue(result);
+    }
+
+    private static final Comparator<SummaryPoint> SUMMARY_POINT_COMPARATOR =
+            Comparator.comparing((SummaryPoint p) -> p.date)
+                    .thenComparing(p -> p.time)
+                    .thenComparing(p -> p.kind)
+                    .thenComparing(p -> p.id);
+
+    private static final class SummaryPoint {
+        final String id;
+        final LocalDate date;
+        final LocalTime time;
+        final String address;
+        final int kind;
+
+        SummaryPoint(String id, LocalDate date, LocalTime time, String address, int kind) {
+            this.id = id;
+            this.date = date;
+            this.time = time;
+            this.address = address;
+            this.kind = kind;
+        }
     }
 }

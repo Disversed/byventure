@@ -1,5 +1,8 @@
 package com.byventure.app.ui.trip.new_trip.common;
 
+import androidx.annotation.Nullable;
+
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -13,6 +16,14 @@ public final class TripFormats {
     public static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", RU);
 
     private TripFormats() {}
+
+    /** Сумма без лишних нулей после запятой: 1500.00 → "1500", 25.50 → "25.5". */
+    public static String money(@Nullable BigDecimal value) {
+        if (value == null) return "0";
+        BigDecimal trimmed = value.stripTrailingZeros();
+        if (trimmed.scale() < 0) trimmed = trimmed.setScale(0);
+        return trimmed.toPlainString();
+    }
 
     /** MaterialDatePicker работает с UTC-полуночью. */
     public static long toPickerMillis(LocalDate d) {
