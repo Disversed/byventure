@@ -37,12 +37,12 @@ public class TripEventsFragment extends Fragment {
         TripEventAdapter adapter = new TripEventAdapter(new TripEventAdapter.Listener() {
             @Override
             public void onAddClick(LocalDate date) {
-                showSheet(TripEventBottomSheet.forNewEvent(date));
+                showSheet(TripEventBottomSheet.forNewCurrentEvent(date));
             }
 
             @Override
             public void onEventClick(TripEvent event) {
-                showSheet(TripEventBottomSheet.forEditing(event));
+                showSheet(TripEventBottomSheet.forEditingCurrent(event));
             }
         });
         binding.rvEvents.setAdapter(adapter);

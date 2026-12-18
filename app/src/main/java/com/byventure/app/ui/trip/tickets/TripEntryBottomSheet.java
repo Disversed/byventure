@@ -5,13 +5,17 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.R;
+import com.byventure.app.data.remote.ApiCallback;
+import com.byventure.app.data.remote.ApiError;
 import com.byventure.app.databinding.SheetTripEntryBinding;
+import com.byventure.app.ui.trip.model.TripViewModel;
 import com.byventure.app.ui.trip.new_trip.NewTripViewModel;
 import com.byventure.app.ui.trip.new_trip.common.FieldUi;
 import com.byventure.app.ui.trip.new_trip.common.FormBottomSheet;
@@ -28,33 +32,58 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Попап добавления и редактирования брони/билета. */
+/**
+ * Попап добавления и редактирования брони/билета.
+ *
+ * Используется в двух сценариях:
+ *  - создание нового маршрута (NewTripViewModel, изменения локальные до «Сохранить»);
+ *  - текущее путешествие (TripViewModel, каждое действие сразу уходит на сервер:
+ *    POST/PUT/DELETE /api/v1/travels/{travelId}/tickets).
+ */
 public class TripEntryBottomSheet extends FormBottomSheet {
 
     public static final String TAG = "TripEntryBottomSheet";
     private static final String ARG_DATE = "date";
     private static final String ARG_ENTRY_ID = "entry_id";
+    private static final String ARG_CURRENT_TRIP = "current_trip";
     private static final String STATE_FROM = "from_minutes";
     private static final String STATE_TO = "to_minutes";
     private static final String STATE_CATEGORY = "category";
     private static final String STATE_TAB = "tab";
 
     public static TripEntryBottomSheet forNewEntry(LocalDate date) {
+        return create(date, null, false);
+    }
+
+    public static TripEntryBottomSheet forEditing(TripEntry entry) {
+        return create(entry.getDate(), entry.getId(), false);
+    }
+
+    public static TripEntryBottomSheet forNewCurrentEntry(LocalDate date) {
+        return create(date, null, true);
+    }
+
+    public static TripEntryBottomSheet forEditingCurrent(TripEntry entry) {
+        return create(entry.getDate(), entry.getId(), true);
+    }
+
+    private static TripEntryBottomSheet create(LocalDate date,
+                                               @Nullable String entryId,
+                                               boolean currentTrip) {
         TripEntryBottomSheet f = new TripEntryBottomSheet();
         Bundle args = new Bundle();
         args.putLong(ARG_DATE, date.toEpochDay());
+        if (entryId != null) args.putString(ARG_ENTRY_ID, entryId);
+        args.putBoolean(ARG_CURRENT_TRIP, currentTrip);
         f.setArguments(args);
         return f;
     }
 
-    public static TripEntryBottomSheet forEditing(TripEntry entry) {
-        TripEntryBottomSheet f = forNewEntry(entry.getDate());
-        f.getArguments().putString(ARG_ENTRY_ID, entry.getId());
-        return f;
-    }
-
     private SheetTripEntryBinding b;
-    private NewTripViewModel vm;
+    private NewTripViewModel newTripVm;
+    private TripViewModel tripVm;
+    private boolean currentTrip;
+    private boolean busy;
     private LocalDate date;
     @Nullable private String entryId;
     @Nullable private TripEntry existing;
@@ -68,10 +97,16 @@ public class TripEntryBottomSheet extends FormBottomSheet {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        vm = new ViewModelProvider(requireActivity()).get(NewTripViewModel.class);
+        currentTrip = requireArguments().getBoolean(ARG_CURRENT_TRIP, false);
+        if (currentTrip) {
+            tripVm = new ViewModelProvider(requireActivity()).get(TripViewModel.class);
+        } else {
+            newTripVm = new ViewModelProvider(requireActivity()).get(NewTripViewModel.class);
+        }
         date = LocalDate.ofEpochDay(requireArguments().getLong(ARG_DATE));
         entryId = requireArguments().getString(ARG_ENTRY_ID);
-        existing = entryId == null ? null : vm.findEntry(entryId);
+        existing = entryId == null ? null
+                : currentTrip ? tripVm.findEntry(entryId) : newTripVm.findEntry(entryId);
 
         if (savedInstanceState != null) {
             int f = savedInstanceState.getInt(STATE_FROM, -1);
@@ -114,13 +149,17 @@ public class TripEntryBottomSheet extends FormBottomSheet {
             return;
         }
         boolean editing = existing != null;
-        categories = vm.getSelectedCategoryList();
+        categories = currentTrip
+                ? tripVm.getSelectedCategoryList()
+                : newTripVm.getSelectedCategoryList();
         if (category != null && !categories.contains(category)) category = null;
 
         b.tvTitle.setText(editing ? R.string.entry_title_edit : R.string.entry_title_add);
         b.btnAdd.setVisibility(editing ? View.GONE : View.VISIBLE);
         b.groupEdit.setVisibility(editing ? View.VISIBLE : View.GONE);
-        b.btnClose.setOnClickListener(v -> dismiss());
+        b.btnClose.setOnClickListener(v -> {
+            if (!busy) dismiss();
+        });
 
         // выпадающий список категорий (первый элемент — подсказка)
         List<String> items = new ArrayList<>();
@@ -174,12 +213,52 @@ public class TripEntryBottomSheet extends FormBottomSheet {
         }, () -> validateToTime(true)));
 
         b.btnAdd.setOnClickListener(v -> {
-            vm.addEntry(buildEntry(null));
-            dismiss();
+            if (busy) return;
+            TripEntry entry = buildEntry(null);
+            if (!currentTrip) {
+                newTripVm.addEntry(entry);
+                dismiss();
+                return;
+            }
+            setBusy(true);
+            tripVm.addEntry(entry, new ApiCallback<TripEntry>() {
+                @Override
+                public void onSuccess(TripEntry data) {
+                    if (b == null) return;
+                    dismiss();
+                }
+
+                @Override
+                public void onError(ApiError error) {
+                    if (b == null) return;
+                    setBusy(false);
+                    showError(error);
+                }
+            });
         });
         b.btnSave.setOnClickListener(v -> {
-            vm.updateEntry(buildEntry(entryId));
-            dismiss();
+            if (busy) return;
+            TripEntry entry = buildEntry(entryId);
+            if (!currentTrip) {
+                newTripVm.updateEntry(entry);
+                dismiss();
+                return;
+            }
+            setBusy(true);
+            tripVm.updateEntry(entry, new ApiCallback<TripEntry>() {
+                @Override
+                public void onSuccess(TripEntry data) {
+                    if (b == null) return;
+                    dismiss();
+                }
+
+                @Override
+                public void onError(ApiError error) {
+                    if (b == null) return;
+                    setBusy(false);
+                    showError(error);
+                }
+            });
         });
         b.btnDelete.setOnClickListener(v -> confirmDelete());
 
@@ -197,15 +276,54 @@ public class TripEntryBottomSheet extends FormBottomSheet {
     }
 
     private void confirmDelete() {
+        if (busy) return;
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.delete_title)
                 .setMessage(R.string.delete_message)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.action_delete, (d, w) -> {
-                    vm.removeEntry(entryId);
-                    dismiss();
+                    if (!currentTrip) {
+                        newTripVm.removeEntry(entryId);
+                        dismiss();
+                        return;
+                    }
+                    setBusy(true);
+                    tripVm.removeEntry(entryId, new ApiCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void data) {
+                            if (b == null) return;
+                            dismiss();
+                        }
+
+                        @Override
+                        public void onError(ApiError error) {
+                            if (b == null) return;
+                            setBusy(false);
+                            showError(error);
+                        }
+                    });
                 })
                 .show();
+    }
+
+    private void setBusy(boolean value) {
+        busy = value;
+        if (b != null) b.btnClose.setEnabled(!value);
+        updateButton();
+    }
+
+    private void showError(ApiError error) {
+        String message;
+        if (error.isNetworkError()) {
+            message = getString(R.string.auth_error_network);
+        } else if (!error.getFieldErrors().isEmpty()) {
+            message = error.getFieldErrors().values().iterator().next();
+        } else {
+            message = error.getMessage().isEmpty()
+                    ? getString(R.string.auth_error_server)
+                    : error.getMessage();
+        }
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
     }
 
     private boolean isTransport() {
@@ -284,9 +402,10 @@ public class TripEntryBottomSheet extends FormBottomSheet {
         // '&' намеренно: все валидаторы должны отработать
         boolean ok = validateTitle(false) & (category != null)
                 & validateFromAddress(false) & validateFromTime(false)
-                & validateToAddress(false) & validateToTime(false);
+                & validateToAddress(false) & validateToTime(false) & !busy;
         b.btnAdd.setEnabled(ok);
         b.btnSave.setEnabled(ok);
+        b.btnDelete.setEnabled(!busy);
     }
 
     @Override
