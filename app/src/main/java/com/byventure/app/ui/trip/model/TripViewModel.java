@@ -34,10 +34,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -161,12 +159,35 @@ public class TripViewModel extends AndroidViewModel {
                 loadingInProgress = false;
                 loading.setValue(false);
                 if (isTravelNotFound(error)) {
-                    travelId = null;
-                    travel.setValue(null);
+                    // Поездки больше нет — старые события/бюджет/билеты тоже не должны оставаться.
+                    clearTravelData();
                 }
                 loadError.setValue(error);
             }
         });
+    }
+
+    /**
+     * Полный сброс состояния текущей поездки.
+     * Нужен при выходе из аккаунта / 401, чтобы данные одного пользователя
+     * не остались в Activity-scoped ViewModel после входа другого.
+     */
+    public void resetState() {
+        loadingInProgress = false;
+        loading.setValue(false);
+        clearTravelData();
+        loadError.setValue(null);
+    }
+
+    private void clearTravelData() {
+        travelId = null;
+        travel.setValue(null);
+        startDate.setValue(null);
+        endDate.setValue(null);
+        budget.setValue(null);
+        expenses.setValue(Collections.<ExpenseResponse>emptyList());
+        events.setValue(Collections.<TripEvent>emptyList());
+        entries.setValue(Collections.<TripEntry>emptyList());
     }
 
     private void applyTravel(TravelResponse data) {
@@ -376,14 +397,14 @@ public class TripViewModel extends AndroidViewModel {
             @Override
             public void onSuccess(BudgetResponse data) {
                 budget.setValue(data);
-                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+                pending.decrementAndGet();
             }
 
             @Override
             public void onError(ApiError error) {
                 if (isBudgetNotFound(error)) budget.setValue(null);
                 recordLoadError(error);
-                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+                pending.decrementAndGet();
             }
         });
 
@@ -393,13 +414,13 @@ public class TripViewModel extends AndroidViewModel {
                 expenses.setValue(data == null
                         ? Collections.<ExpenseResponse>emptyList()
                         : Collections.unmodifiableList(new ArrayList<>(data)));
-                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+                pending.decrementAndGet();
             }
 
             @Override
             public void onError(ApiError error) {
                 recordLoadError(error);
-                if (pending.decrementAndGet() == 0) loadingInProgress = false;
+                pending.decrementAndGet();
             }
         });
     }

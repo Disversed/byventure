@@ -114,6 +114,7 @@
     <string name="budget_not_set">Бюджет не задан</string>
     <string name="budget_update_saving">Сохранение…</string>
     <string name="receipt_saving">Добавление…</string>
+    <string name="receipt_sum_empty">Введите сумму</string>
     <string name="receipt_no_categories">Сначала настройте бюджет поездки</string>
     <string name="receipt_select_category">Выберите категорию траты</string>
     <string name="receipt_select_category_error">Выберите категорию траты</string>

@@ -16,11 +16,13 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.navigation.NavController;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.ui.NavigationUI;
 
 import com.byventure.app.data.remote.ApiClient;
 import com.byventure.app.data.remote.SessionManager;
 import com.byventure.app.databinding.ActivityMainBinding;
+import com.byventure.app.ui.trip.model.TripViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -133,6 +135,8 @@ public class MainActivity extends AppCompatActivity {
         sessionManager.getUnauthorizedEvent().observe(this, unauthorized -> {
             if (Boolean.TRUE.equals(unauthorized)) {
                 sessionManager.consumeUnauthorized();
+                // Не оставляем данные прошлого пользователя в Activity-scoped ViewModel.
+                new ViewModelProvider(MainActivity.this).get(TripViewModel.class).resetState();
                 showAuthScreen();
             }
         });

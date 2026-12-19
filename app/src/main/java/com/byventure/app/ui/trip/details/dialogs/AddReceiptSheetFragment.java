@@ -140,7 +140,7 @@ public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
                 ? ""
                 : binding.etReceiptSum.getText().toString().trim().replace(',', '.');
         if (raw.isEmpty()) {
-            binding.tilSum.setError(getString(R.string.error_budget_empty));
+            binding.tilSum.setError(getString(R.string.receipt_sum_empty));
             return;
         }
         BigDecimal amount;
