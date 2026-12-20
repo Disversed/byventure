@@ -46,8 +46,9 @@ public class TripDetailFragment extends Fragment {
         }).attach();
 
         // Какую вкладку открыть: 0 — маршрут, 1 — бюджет, 2 — события, 3 — билеты.
+        // При пересоздании (поворот экрана) оставляем вкладку, которую восстановил ViewPager.
         int initialTab = getArguments() == null ? 0 : getArguments().getInt("initialTab", 0);
-        if (initialTab >= 0 && initialTab < titles.length) {
+        if (savedInstanceState == null && initialTab >= 0 && initialTab < titles.length) {
             binding.viewPager.setCurrentItem(initialTab, false);
         }
     }

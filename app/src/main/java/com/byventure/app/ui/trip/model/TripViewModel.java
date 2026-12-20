@@ -391,20 +391,16 @@ public class TripViewModel extends AndroidViewModel {
     }
 
     private void reloadBudgetAndExpenses(long id) {
-        final AtomicInteger pending = new AtomicInteger(2);
-
         tripRepository.getBudget(id, new ApiCallback<BudgetResponse>() {
             @Override
             public void onSuccess(BudgetResponse data) {
                 budget.setValue(data);
-                pending.decrementAndGet();
             }
 
             @Override
             public void onError(ApiError error) {
                 if (isBudgetNotFound(error)) budget.setValue(null);
                 recordLoadError(error);
-                pending.decrementAndGet();
             }
         });
 
@@ -414,13 +410,11 @@ public class TripViewModel extends AndroidViewModel {
                 expenses.setValue(data == null
                         ? Collections.<ExpenseResponse>emptyList()
                         : Collections.unmodifiableList(new ArrayList<>(data)));
-                pending.decrementAndGet();
             }
 
             @Override
             public void onError(ApiError error) {
                 recordLoadError(error);
-                pending.decrementAndGet();
             }
         });
     }

@@ -12,6 +12,8 @@ import com.byventure.app.R;
 import com.byventure.app.databinding.ItemBudgetCategoryBinding;
 import com.byventure.app.ui.trip.new_trip.common.TripFormats;
 
+import java.util.Objects;
+
 /** Строки разбивки бюджета по категориям на вкладке «Бюджет». */
 public class BudgetCategoryAdapter
         extends ListAdapter<TripBudgetViewModel.CategoryExpenseModel, BudgetCategoryAdapter.Holder> {
@@ -21,7 +23,7 @@ public class BudgetCategoryAdapter
             @Override
             public boolean areItemsTheSame(@NonNull TripBudgetViewModel.CategoryExpenseModel a,
                                            @NonNull TripBudgetViewModel.CategoryExpenseModel b) {
-                return a.category == b.category && a.name.equals(b.name);
+                return a.category == b.category && Objects.equals(a.name, b.name);
             }
 
             @Override

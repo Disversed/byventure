@@ -91,6 +91,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
@@ -114,6 +115,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
@@ -137,6 +139,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
