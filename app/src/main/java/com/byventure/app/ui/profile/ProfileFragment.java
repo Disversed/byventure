@@ -1,20 +1,32 @@
 package com.byventure.app.ui.profile;
 
+
 import androidx.lifecycle.ViewModelProvider;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-
 import com.byventure.app.R;
-
+import com.byventure.app.data.remote.ApiCallback;
+import com.byventure.app.data.remote.ApiClient;
+import com.byventure.app.data.remote.ApiError;
+import com.byventure.app.data.remote.SessionManager;
+import com.byventure.app.data.remote.dto.response.TravelListItemResponse;
+import com.byventure.app.data.remote.dto.response.UserResponse;
+import com.byventure.app.data.repository.TripRepository;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
 
 public class ProfileFragment extends Fragment {
 
@@ -25,6 +37,18 @@ public class ProfileFragment extends Fragment {
     private View pagePublications;
     private View pageArchive;
     private View pageFavourites;
+
+
+    private TripRepository tripRepository;
+    private LinearLayout archivedTripsContainer;
+    private TextView tvArchiveEmpty;
+
+    private boolean archiveLoading = false;
+    private boolean archiveLoaded = false;
+
+    private final DateTimeFormatter dateFormatter =
+            DateTimeFormatter.ofPattern("d MMMM yyyy", new Locale("ru"));
+
 
     public static ProfileFragment newInstance() {
         return new ProfileFragment();
@@ -55,12 +79,19 @@ public class ProfileFragment extends Fragment {
         viewModel = new ViewModelProvider(this)
                 .get(ProfileViewModel.class);
 
+        tripRepository = new TripRepository(requireContext());
+
         // Находим элементы интерфейса
         profileTabs = view.findViewById(R.id.profileTabs);
 
         pagePublications = view.findViewById(R.id.pagePublications);
         pageArchive = view.findViewById(R.id.pageArchive);
         pageFavourites = view.findViewById(R.id.pageFavourites);
+
+
+        archivedTripsContainer = pageArchive.findViewById(R.id.archivedTripsContainer);
+
+        tvArchiveEmpty = pageArchive.findViewById(R.id.tvArchiveEmpty);
 
         // Обрабатываем нажатия на вкладки
         profileTabs.addOnButtonCheckedListener(
