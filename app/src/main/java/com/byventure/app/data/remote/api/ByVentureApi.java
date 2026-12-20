@@ -9,6 +9,8 @@ import com.byventure.app.data.remote.dto.response.BudgetCategoryResponse;
 import com.byventure.app.data.remote.dto.response.CheckAvailabilityResponse;
 import com.byventure.app.data.remote.dto.response.TravelListItemResponse;
 import com.byventure.app.data.remote.dto.response.TravelResponse;
+import com.byventure.app.data.remote.dto.request.CreateArchivedRequest;
+import com.byventure.app.data.remote.dto.response.ArchivedResponse;
 
 import java.util.List;
 
@@ -16,6 +18,7 @@ import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
+import retrofit2.http.Path;
 
 /**
  * HTTP-контракт серверной части ByVenture.
@@ -59,4 +62,21 @@ public interface ByVentureApi {
     /** Все поездки пользователя (на будущее: архив/история). */
     @GET("api/v1/travels")
     Call<List<TravelListItemResponse>> getTravels();
+
+
+    // ---------- Архив ----------
+
+    /** Получение списка архивированных путешествий пользователя. */
+    @GET("api/v1/archived/user/{userId}")
+    Call<List<ArchivedResponse>> getArchived(
+            @Path("userId") Long userId
+    );
+
+    /** Добавление путешествия в архив. */
+    @POST("api/v1/archived")
+    Call<ArchivedResponse> createArchived(
+            @Body CreateArchivedRequest request
+    );
+
+
 }

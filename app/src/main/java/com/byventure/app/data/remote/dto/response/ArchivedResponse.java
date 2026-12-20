@@ -9,7 +9,7 @@ public class ArchivedResponse {
         return userID;
     }
 
-    public Long getTravelID(){
+    public Long getTravelId(){
         return travelID;
     }
 
