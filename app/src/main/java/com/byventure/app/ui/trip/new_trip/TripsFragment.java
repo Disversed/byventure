@@ -20,12 +20,12 @@ import com.byventure.app.ui.trip.model.TripViewModel;
 import com.byventure.app.ui.trip.new_trip.dates.NewTripDatesBottomSheet;
 
 /**
- * Вкладка «Маршруты».
+ * Вкладка "Маршруты".
  *
  * При открытии проверяет, есть ли у пользователя текущая поездка
  * (GET /api/v1/travels/current):
- *  - есть → открывает MainFragment (экран текущего путешествия);
- *  - 404 TRAVEL_NOT_FOUND → показывает создание нового маршрута.
+ *  - если поездка есть, открывает MainFragment (экран текущего путешествия)
+ *  - если 404 TRAVEL_NOT_FOUND, показывает создание нового маршрута.
  */
 public class TripsFragment extends Fragment {
 

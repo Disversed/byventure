@@ -14,16 +14,27 @@ import com.byventure.app.ui.trip.new_trip.common.TripFormats;
 
 import java.util.Objects;
 
-/** Строки разбивки бюджета по категориям на вкладке «Бюджет». */
+/**
+ * Строки разбивки бюджета по категориям на вкладке "Бюджет".
+ * Нажатие на строку открывает экран трат этой категории.
+ */
 public class BudgetCategoryAdapter
         extends ListAdapter<TripBudgetViewModel.CategoryExpenseModel, BudgetCategoryAdapter.Holder> {
 
-    public BudgetCategoryAdapter() {
+    public interface Listener {
+        void onCategoryClick(TripBudgetViewModel.CategoryExpenseModel item);
+    }
+
+    private final Listener listener;
+
+    public BudgetCategoryAdapter(Listener listener) {
         super(new DiffUtil.ItemCallback<TripBudgetViewModel.CategoryExpenseModel>() {
             @Override
             public boolean areItemsTheSame(@NonNull TripBudgetViewModel.CategoryExpenseModel a,
                                            @NonNull TripBudgetViewModel.CategoryExpenseModel b) {
-                return a.category == b.category && Objects.equals(a.name, b.name);
+                return Objects.equals(a.categoryId, b.categoryId)
+                        && a.category == b.category
+                        && Objects.equals(a.name, b.name);
             }
 
             @Override
@@ -32,6 +43,7 @@ public class BudgetCategoryAdapter
                 return a.spent.compareTo(b.spent) == 0;
             }
         });
+        this.listener = listener;
     }
 
     @NonNull
@@ -46,7 +58,7 @@ public class BudgetCategoryAdapter
         holder.bind(getItem(position));
     }
 
-    static class Holder extends RecyclerView.ViewHolder {
+    class Holder extends RecyclerView.ViewHolder {
         private final ItemBudgetCategoryBinding b;
 
         Holder(ItemBudgetCategoryBinding b) {
@@ -64,6 +76,7 @@ public class BudgetCategoryAdapter
             }
             b.tvCategorySum.setText(b.getRoot().getContext().getString(
                     R.string.bel_rub, TripFormats.money(item.spent)));
+            b.getRoot().setOnClickListener(v -> listener.onCategoryClick(item));
         }
     }
 }

@@ -22,6 +22,26 @@
             android:name="initialTab"
             android:defaultValue="0"
             app:argType="integer" />
+        <action
+            android:id="@+id/action_tripDetail_to_categoryExpenses"
+            app:destination="@id/categoryExpensesFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/categoryExpensesFragment"
+        android:name="com.byventure.app.ui.trip.budget.CategoryExpensesFragment"
+        android:label="Траты по категории">
+        <argument
+            android:name="categoryId"
+            android:defaultValue="-1"
+            app:argType="integer" />
+        <argument
+            android:name="categoryName"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="categoryCode"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <fragment

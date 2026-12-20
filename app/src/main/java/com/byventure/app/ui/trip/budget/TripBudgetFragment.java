@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.byventure.app.R;
@@ -22,10 +23,10 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Вкладка «Бюджет» текущего путешествия.
+ * Вкладка "Бюджет" текущего путешествия.
  *
  * Данные берутся из TripViewModel (GET /budget и GET /expenses), а этот экран
- * только показывает их в выбранном режиме «Весь / Сегодня» и открывает
+ * только показывает их в выбранном режиме "Весь / Сегодня" и открывает
  * попап изменения общей суммы бюджета.
  */
 public class TripBudgetFragment extends Fragment {
@@ -66,9 +67,21 @@ public class TripBudgetFragment extends Fragment {
     }
 
     private void setupRecyclerView() {
-        adapter = new BudgetCategoryAdapter();
+        adapter = new BudgetCategoryAdapter(this::openCategoryExpenses);
         binding.rvBudgetCategories.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvBudgetCategories.setAdapter(adapter);
+    }
+
+    /** Переход к списку трат выбранной категории. */
+    private void openCategoryExpenses(TripBudgetViewModel.CategoryExpenseModel item) {
+        if (item == null || item.categoryId == null) return;
+
+        String name = item.category != null ? getString(item.category.labelRes) : item.name;
+        String code = item.category != null ? item.category.name() : null;
+        Bundle args = CategoryExpensesFragment.args(item.categoryId, name, code);
+
+        NavHostFragment.findNavController(requireParentFragment())
+                .navigate(R.id.action_tripDetail_to_categoryExpenses, args);
     }
 
     private void setupModeSwitcher() {
@@ -102,9 +115,12 @@ public class TripBudgetFragment extends Fragment {
 
         // Наблюдаем за списком категорий трат
         viewModel.getCategoriesList().observe(getViewLifecycleOwner(), categories -> {
-            adapter.submitList(categories == null
+            List<TripBudgetViewModel.CategoryExpenseModel> list = categories == null
                     ? Collections.<TripBudgetViewModel.CategoryExpenseModel>emptyList()
-                    : categories);
+                    : categories;
+            adapter.submitList(list);
+            // Диаграмма строится по тем же категориям и в том же режиме ("Весь / Сегодня").
+            binding.ivBudgetChart.setData(list);
         });
 
         // Синхронизация состояния кнопок при программном изменении режима

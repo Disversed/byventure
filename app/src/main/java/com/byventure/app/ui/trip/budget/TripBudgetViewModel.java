@@ -17,13 +17,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Состояние вкладки «Бюджет»: режимы «Весь» / «Сегодня» и разбивка по категориям.
+ * Состояние вкладки "Бюджет": режимы "Весь" / "Сегодня" и разбивка по категориям.
  *
- * Данные не запрашивает сам — их передаёт TripViewModel (общий для всего текущего
+ * Данные не запрашивает сам - их передаёт TripViewModel (общий для всего текущего
  * путешествия), а этот класс только раскладывает их по выбранному режиму.
  *
- * Режим «Сегодня»: план и остаток — по всей поездке, потрачено и разбивка —
- * только по тратам с датой «сегодня» (отдельного дневного лимита на сервере нет).
+ * Режим "Сегодня": план и остаток - по всей поездке, потрачено и разбивка -
+ * только по тратам с датой "сегодня" (отдельного дневного лимита на сервере нет).
  */
 public class TripBudgetViewModel extends ViewModel {
 
@@ -110,6 +110,7 @@ public class TripBudgetViewModel extends ViewModel {
         if (budget.getCategories() != null) {
             for (BudgetCategoryBreakdownResponse item : budget.getCategories()) {
                 result.add(new CategoryExpenseModel(
+                        item.getId(),
                         BudgetCategory.fromCode(item.getCode()),
                         item.getName(),
                         nonNull(item.getSpentAmount())
@@ -129,6 +130,7 @@ public class TripBudgetViewModel extends ViewModel {
                     : spentTodayByCategory.get(item.getId());
             if (spent == null || spent.signum() == 0) continue;
             result.add(new CategoryExpenseModel(
+                    item.getId(),
                     BudgetCategory.fromCode(item.getCode()),
                     item.getName(),
                     spent
@@ -154,12 +156,18 @@ public class TripBudgetViewModel extends ViewModel {
     }
 
     public static class CategoryExpenseModel {
+        /** ID категории на сервере - по нему открываются траты категории. */
+        public final Integer categoryId;
         /** Может быть null, если сервер вернул неизвестный код категории. */
         public final BudgetCategory category;
         public final String name;
         public final BigDecimal spent;
 
-        public CategoryExpenseModel(BudgetCategory category, String name, BigDecimal spent) {
+        public CategoryExpenseModel(Integer categoryId,
+                                    BudgetCategory category,
+                                    String name,
+                                    BigDecimal spent) {
+            this.categoryId = categoryId;
             this.category = category;
             this.name = name;
             this.spent = spent;

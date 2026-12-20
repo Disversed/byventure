@@ -31,7 +31,7 @@ public class TripDetailFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         // Если экран открыт не с главного экрана (например, после пересоздания),
-        // данные текущей поездки уже лежат в TripViewModel; повторный запрос не нужен.
+        // данные текущей поездки уже лежат в TripViewModel, повторный запрос не нужен.
         TripViewModel tripViewModel =
                 new ViewModelProvider(requireActivity()).get(TripViewModel.class);
         tripViewModel.loadCurrentTrip();
@@ -45,7 +45,7 @@ public class TripDetailFragment extends Fragment {
             tab.setText(titles[position]);
         }).attach();
 
-        // Какую вкладку открыть: 0 — маршрут, 1 — бюджет, 2 — события, 3 — билеты.
+        // Какую вкладку открыть: 0 - маршрут, 1 - бюджет, 2 - события, 3 - билеты.
         // При пересоздании (поворот экрана) оставляем вкладку, которую восстановил ViewPager.
         int initialTab = getArguments() == null ? 0 : getArguments().getInt("initialTab", 0);
         if (savedInstanceState == null && initialTab >= 0 && initialTab < titles.length) {

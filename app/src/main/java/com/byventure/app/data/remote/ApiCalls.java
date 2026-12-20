@@ -43,7 +43,7 @@ public final class ApiCalls {
     }
 
     /**
-     * Для запросов, у которых нет тела ответа (DELETE → 204 No Content).
+     * Для запросов, у которых нет тела ответа (DELETE с ответом 204 No Content).
      * Обычный enqueue здесь не подходит: он считает пустое тело ошибкой.
      */
     public static void enqueueVoid(Call<Void> call, final ApiCallback<Void> callback) {

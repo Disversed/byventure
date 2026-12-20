@@ -111,6 +111,18 @@
 
     <!-- Текущее путешествие и бюджет -->
     <string name="budget_title">Бюджет поездки</string>
+    <string name="budget_chart_description">Диаграмма расходов по категориям</string>
+    <string name="category_expenses_title">Траты по категории</string>
+    <string name="category_expenses_empty">Трат в этой категории пока нет</string>
+    <string name="category_expenses_total">Потрачено: %s</string>
+    <string name="expense_delete_cd">Удалить трату</string>
+    <string name="expense_delete_title">Удалить трату?</string>
+    <string name="expense_delete_message">Трата «%1$s» будет удалена, а бюджет поездки пересчитан.</string>
+    <string name="expense_date_label">Дата траты</string>
+    <string name="picker_expense_date_title">Дата траты</string>
+    <string name="error_expense_date_empty">Выберите дату траты</string>
+    <string name="error_expense_date_out_of_trip">Дата траты должна быть в пределах дат поездки</string>
+    <string name="error_trip_dates_unknown">Даты поездки ещё не загружены</string>
     <string name="budget_not_set">Бюджет не задан</string>
     <string name="budget_update_saving">Сохранение…</string>
     <string name="receipt_saving">Добавление…</string>

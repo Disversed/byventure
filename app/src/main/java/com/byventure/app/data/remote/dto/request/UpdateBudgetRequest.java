@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Тело запроса PUT /api/v1/travels/{travelId}/budget.
- * categoryIds == null — оставить текущий набор категорий поездки.
+ * categoryIds == null - оставить текущий набор категорий поездки.
  */
 public final class UpdateBudgetRequest {
 

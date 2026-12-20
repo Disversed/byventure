@@ -52,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
             R.id.newTripBudgetFragment,
             R.id.newTripTicketsAndBooksFragment,
             R.id.tripDetailFragment,
+            R.id.categoryExpensesFragment,
             R.id.newTripEventsFragment,
             R.id.newTripSummaryFragment
     ));

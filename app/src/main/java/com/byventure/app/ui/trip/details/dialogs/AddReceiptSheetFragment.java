@@ -20,20 +20,30 @@ import com.byventure.app.data.remote.dto.response.ExpenseResponse;
 import com.byventure.app.databinding.SheetAddReceiptBinding;
 import com.byventure.app.ui.trip.budget.BudgetCategory;
 import com.byventure.app.ui.trip.model.TripViewModel;
+import com.byventure.app.ui.trip.new_trip.common.FieldUi;
+import com.byventure.app.ui.trip.new_trip.common.TripFormats;
 import com.byventure.app.ui.auth.logic.SimpleTextWatcher;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.CompositeDateValidator;
+import com.google.android.material.datepicker.DateValidatorPointBackward;
+import com.google.android.material.datepicker.DateValidatorPointForward;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import androidx.core.content.ContextCompat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Попап «Добавить чек»: создаёт трату по текущей поездке
+ * Попап "Добавить чек": создаёт трату по текущей поездке
  * (POST /api/v1/travels/{travelId}/expenses) и обновляет бюджет.
  *
- * Категории — только выбранные в бюджете поездки; дата траты — сегодня.
+ * Категории - только выбранные в бюджете поездки.
+ * Дату траты пользователь выбирает сам, она проверяется на попадание
+ * в диапазон дат текущей поездки (и ограничивается в календаре).
  */
 public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
 
@@ -41,6 +51,7 @@ public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
     private TripViewModel viewModel;
     private ExpenseCategoryAdapter categoryAdapter;
     @Nullable private BudgetCategory selectedCategory;
+    @Nullable private LocalDate expenseDate;
     private boolean saving;
     private boolean hasCategories;
 
@@ -70,6 +81,19 @@ public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
         // Категории доступны только после загрузки бюджета поездки.
         viewModel.getBudget().observe(getViewLifecycleOwner(), this::bindCategories);
         viewModel.loadCurrentTrip();
+
+        // Дату по умолчанию берём "сегодня", но не выходим за рамки дат поездки
+        // (поездка может быть ещё будущей или уже завершённой).
+        expenseDate = defaultExpenseDate();
+        renderExpenseDate();
+        viewModel.getTravel().observe(getViewLifecycleOwner(), travel -> {
+            if (expenseDate == null || !isWithinTrip(expenseDate)) {
+                expenseDate = defaultExpenseDate();
+            }
+            renderExpenseDate();
+        });
+
+        binding.btnExpenseDate.setOnClickListener(v -> showDatePicker());
 
         binding.btnClose.setOnClickListener(v -> {
             if (!saving) dismiss();
@@ -118,6 +142,7 @@ public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
         binding.tilName.setError(null);
         binding.tilSum.setError(null);
         setCategoryError(null);
+        setDateError(null);
 
         if (!hasCategories) {
             showToast(getString(R.string.receipt_no_categories));
@@ -173,8 +198,11 @@ public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
             return;
         }
 
+        LocalDate dateErrorChecked = validateExpenseDate();
+        if (dateErrorChecked == null) return;
+
         setSaving(true);
-        viewModel.addExpense(categoryId, title, amount, LocalDate.now(),
+        viewModel.addExpense(categoryId, title, amount, dateErrorChecked,
                 new ApiCallback<ExpenseResponse>() {
                     @Override
                     public void onSuccess(ExpenseResponse data) {
@@ -190,6 +218,100 @@ public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
                         showServerError(error);
                     }
                 });
+    }
+
+    // ---------- дата траты ----------
+
+    @Nullable
+    private LocalDate defaultExpenseDate() {
+        LocalDate today = LocalDate.now();
+        LocalDate start = viewModel.getStartDate().getValue();
+        LocalDate end = viewModel.getEndDate().getValue();
+        if (start != null && today.isBefore(start)) return start;
+        if (end != null && today.isAfter(end)) return end;
+        return today;
+    }
+
+    private boolean isWithinTrip(@Nullable LocalDate date) {
+        if (date == null) return false;
+        LocalDate start = viewModel.getStartDate().getValue();
+        LocalDate end = viewModel.getEndDate().getValue();
+        if (start != null && date.isBefore(start)) return false;
+        if (end != null && date.isAfter(end)) return false;
+        return true;
+    }
+
+    private void renderExpenseDate() {
+        if (binding == null) return;
+        FieldUi.setPickerValue(
+                binding.btnExpenseDate,
+                expenseDate == null ? null : expenseDate.format(TripFormats.DATE),
+                getString(R.string.hint_pick_date)
+        );
+    }
+
+    private void setDateError(@Nullable String error) {
+        if (binding == null) return;
+        FieldUi.setError(binding.btnExpenseDate, binding.tvExpenseDateError, error);
+    }
+
+    /** @return дата, если она задана и попадает в даты поездки, иначе null и показывает ошибку. */
+    @Nullable
+    private LocalDate validateExpenseDate() {
+        LocalDate start = viewModel.getStartDate().getValue();
+        LocalDate end = viewModel.getEndDate().getValue();
+        if (expenseDate == null) {
+            setDateError(getString(R.string.error_expense_date_empty));
+            return null;
+        }
+        if (start == null || end == null) {
+            setDateError(getString(R.string.error_trip_dates_unknown));
+            return null;
+        }
+        if (expenseDate.isBefore(start) || expenseDate.isAfter(end)) {
+            setDateError(getString(R.string.error_expense_date_out_of_trip));
+            return null;
+        }
+        return expenseDate;
+    }
+
+    /** Календарь открывается только на датах поездки, выбрать дату вне диапазона нельзя. */
+    private void showDatePicker() {
+        LocalDate start = viewModel.getStartDate().getValue();
+        LocalDate end = viewModel.getEndDate().getValue();
+        if (start == null || end == null) {
+            setDateError(getString(R.string.error_trip_dates_unknown));
+            return;
+        }
+
+        LocalDate initial = expenseDate == null ? defaultExpenseDate() : expenseDate;
+        if (initial.isBefore(start)) initial = start;
+        if (initial.isAfter(end)) initial = end;
+
+        long minMillis = TripFormats.toPickerMillis(start);
+        long maxMillis = TripFormats.toPickerMillis(end);
+        CalendarConstraints constraints = new CalendarConstraints.Builder()
+                .setStart(minMillis)
+                .setEnd(maxMillis)
+                .setValidator(CompositeDateValidator.allOf(Arrays.asList(
+                        DateValidatorPointForward.from(minMillis),
+                        // before() включает границу, поэтому максимум - сам день окончания поездки
+                        DateValidatorPointBackward.before(maxMillis)
+                )))
+                .build();
+
+        MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText(R.string.picker_expense_date_title)
+                .setSelection(TripFormats.toPickerMillis(initial))
+                .setCalendarConstraints(constraints)
+                .build();
+
+        picker.addOnPositiveButtonClickListener(ms -> {
+            expenseDate = TripFormats.fromPickerMillis(ms);
+            setDateError(null);
+            renderExpenseDate();
+        });
+        picker.show(getChildFragmentManager(), "pick_expense_date");
     }
 
     @Nullable
@@ -209,11 +331,14 @@ public class AddReceiptSheetFragment extends BottomSheetDialogFragment {
         String titleError = fields.get("title");
         String amountError = fields.get("amount");
         String categoryError = fields.get("categoryId");
+        String dateError = fields.get("expenseDate");
         if (titleError != null) binding.tilName.setError(titleError);
         if (amountError != null) binding.tilSum.setError(amountError);
         if (categoryError != null) setCategoryError(categoryError);
+        if (dateError != null) setDateError(dateError);
 
-        if (titleError == null && amountError == null && categoryError == null) {
+        if (titleError == null && amountError == null
+                && categoryError == null && dateError == null) {
             showToast(error.isNetworkError()
                     ? getString(R.string.auth_error_network)
                     : error.getMessage().isEmpty()

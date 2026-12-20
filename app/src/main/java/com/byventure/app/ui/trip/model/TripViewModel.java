@@ -39,11 +39,11 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Состояние текущего путешествия (вкладка «Маршруты» → MainFragment и экран деталей).
+ * Состояние текущего путешествия (вкладка "Маршруты", MainFragment и экран деталей).
  *
  * ViewModel живёт на уровне Activity: одни и те же данные используют главный экран,
- * вкладки «Маршрут / Бюджет / События / Билеты» и попапы редактирования.
- * Источник данных — сервер: GET /travels/current, /budget, /expenses, /events, /tickets.
+ * вкладки "Маршрут / Бюджет / События / Билеты" и попапы редактирования.
+ * Источник данных - сервер: GET /travels/current, /budget, /expenses, /events, /tickets.
  */
 public class TripViewModel extends AndroidViewModel {
 
@@ -118,11 +118,11 @@ public class TripViewModel extends AndroidViewModel {
     /**
      * Загружает текущую поездку и все её данные (бюджет, траты, события, билеты).
      *
-     * Если поездки нет, сервер отвечает 404 TRAVEL_NOT_FOUND — это не ошибка:
-     * вкладка «Маршруты» просто остаётся на экране создания нового маршрута.
+     * Если поездки нет, сервер отвечает 404 TRAVEL_NOT_FOUND - это не ошибка:
+     * вкладка "Маршруты" просто остаётся на экране создания нового маршрута.
      *
-     * Повторный вызов во время загрузки игнорируется; если данные уже загружены,
-     * запрос тоже не повторяется (для принудительного обновления — reloadCurrentTrip()).
+     * Повторный вызов во время загрузки игнорируется. Если данные уже загружены,
+     * запрос тоже не повторяется (для принудительного обновления - reloadCurrentTrip()).
      */
     public void loadCurrentTrip() {
         loadCurrentTrip(false);
@@ -159,7 +159,7 @@ public class TripViewModel extends AndroidViewModel {
                 loadingInProgress = false;
                 loading.setValue(false);
                 if (isTravelNotFound(error)) {
-                    // Поездки больше нет — старые события/бюджет/билеты тоже не должны оставаться.
+                    // Поездки больше нет - старые события/бюджет/билеты тоже не должны оставаться.
                     clearTravelData();
                 }
                 loadError.setValue(error);
@@ -198,7 +198,7 @@ public class TripViewModel extends AndroidViewModel {
 
     /**
      * После поездки параллельно подтягиваются её разделы.
-     * Ошибка «бюджет не найден» (404 BUDGET_NOT_FOUND) допустима — бюджет мог не задаваться.
+     * Ошибка "бюджет не найден" (404 BUDGET_NOT_FOUND) допустима - бюджет мог не задаваться.
      */
     private void loadTripDetails(long id) {
         final AtomicInteger pending = new AtomicInteger(4);
@@ -312,10 +312,10 @@ public class TripViewModel extends AndroidViewModel {
 
     /**
      * Обновляет только сумму бюджета, не меняя набор категорий
-     * (categoryIds == null в PUT /budget означает «оставить текущие»).
+     * (categoryIds == null в PUT /budget означает "оставить текущие").
      *
      * Если бюджета ещё нет (поездка создана без него), сервер требует хотя бы одну
-     * категорию — в этом случае подставляем все категории из справочника.
+     * категорию - в этом случае подставляем все категории из справочника.
      */
     public void updateBudget(BigDecimal totalAmount, ApiCallback<BudgetResponse> callback) {
         final Long id = travelId;
@@ -378,7 +378,7 @@ public class TripViewModel extends AndroidViewModel {
                 new ApiCallback<ExpenseResponse>() {
                     @Override
                     public void onSuccess(ExpenseResponse data) {
-                        // Сервер пересчитывает spent/remaining сам — забираем свежий бюджет и траты.
+                        // Сервер пересчитывает spent/remaining сам - забираем свежий бюджет и траты.
                         reloadBudgetAndExpenses(id);
                         callback.onSuccess(data);
                     }
@@ -388,6 +388,39 @@ public class TripViewModel extends AndroidViewModel {
                         callback.onError(error);
                     }
                 });
+    }
+
+    /**
+     * Удаляет трату (DELETE /travels/{travelId}/expenses/{expenseId}) и обновляет
+     * список трат и бюджет. Сначала убираем строку локально, чтобы список
+     * отреагировал сразу, затем забираем с сервера пересчитанный бюджет.
+     */
+    public void removeExpense(@Nullable Long expenseId, ApiCallback<Void> callback) {
+        final Long id = travelId;
+        if (id == null || expenseId == null) {
+            callback.onError(ApiError.local("Трата ещё не загружена"));
+            return;
+        }
+
+        tripRepository.deleteExpense(id, expenseId, new ApiCallback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                List<ExpenseResponse> current = expenses.getValue();
+                List<ExpenseResponse> updated = new ArrayList<>(
+                        current == null ? Collections.<ExpenseResponse>emptyList() : current);
+                for (int i = updated.size() - 1; i >= 0; i--) {
+                    if (expenseId.equals(updated.get(i).getId())) updated.remove(i);
+                }
+                expenses.setValue(Collections.unmodifiableList(updated));
+                reloadBudgetAndExpenses(id);
+                callback.onSuccess(null);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
     }
 
     private void reloadBudgetAndExpenses(long id) {
@@ -725,7 +758,7 @@ public class TripViewModel extends AndroidViewModel {
         }));
     }
 
-    /** Для каждого дня поездки: заголовок, содержимое дня, кнопка «Добавить». */
+    /** Для каждого дня поездки: заголовок, содержимое дня, кнопка "Добавить". */
     private List<TripRow> buildDays(DayContent content) {
         List<TripRow> result = new ArrayList<>();
         LocalDate s = startDate.getValue();
@@ -742,8 +775,8 @@ public class TripViewModel extends AndroidViewModel {
 
     /**
      * Итоговый маршрут: события и билеты/брони в одном таймлайне по дням.
-     * Транспортный билет даёт две точки — отправление и прибытие;
-     * бронь — одну точку (место бронирования).
+     * Транспортный билет даёт две точки - отправление и прибытие.
+     * бронь - одну точку (место бронирования).
      */
     private void rebuildSummary() {
         List<SummaryPoint> points = new ArrayList<>();
