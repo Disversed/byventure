@@ -1,34 +1,42 @@
-
 package com.byventure.app.ui.feed;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.StaggeredGridLayoutManager;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.byventure.app.R;
+import com.byventure.app.data.remote.ApiCallback;
+import com.byventure.app.data.remote.ApiError;
+import com.byventure.app.ui.trip.details.TripDetailFragment;
+import com.google.android.material.button.MaterialButton;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class FeedFragment extends Fragment {
 
     private FeedViewModel viewModel;
+    private FeedAdapter adapter;
 
-    private View feedListScreen;
-    private View travelDetailScreen;
-
-    private TextView tvDetailCity;
-    private TextView tvDetailTitle;
-    private TextView tvDetailDescription;
+    private SwipeRefreshLayout swipeRefreshFeed;
+    private RecyclerView recyclerView;
+    private View feedStateContainer;
+    private ProgressBar feedProgress;
+    private TextView tvFeedState;
+    private MaterialButton btnFeedRetry;
 
     public static FeedFragment newInstance() {
         return new FeedFragment();
@@ -58,38 +66,66 @@ public class FeedFragment extends Fragment {
         viewModel = new ViewModelProvider(this)
                 .get(FeedViewModel.class);
 
-        // Находим экраны
-        feedListScreen = view.findViewById(R.id.feedListScreen);
-        travelDetailScreen = view.findViewById(R.id.travelDetailScreen);
+        swipeRefreshFeed = view.findViewById(R.id.swipeRefreshFeed);
+        recyclerView = view.findViewById(R.id.rvTravels);
+        feedStateContainer = view.findViewById(R.id.feedStateContainer);
+        feedProgress = view.findViewById(R.id.feedProgress);
+        tvFeedState = view.findViewById(R.id.tvFeedState);
+        btnFeedRetry = view.findViewById(R.id.btnFeedRetry);
 
-        // Находим элементы экрана путешествия
-        tvDetailCity = view.findViewById(R.id.tvDetailCity);
-        tvDetailTitle = view.findViewById(R.id.tvDetailTitle);
-        tvDetailDescription = view.findViewById(R.id.tvDetailDescription);
+        setupFeed();
 
-        // Настраиваем ленту
-        setupFeed(view);
+        swipeRefreshFeed.setColorSchemeResources(R.color.main);
+        swipeRefreshFeed.setOnRefreshListener(() -> {
+            if (viewModel.isLoading()) {
+                swipeRefreshFeed.setRefreshing(false);
+                return;
+            }
+            viewModel.loadFeed(true);
+            viewModel.refreshFavourites();
+        });
 
-        // Кнопка возврата к ленте
-        View btnBack = view.findViewById(R.id.btnBack);
+        btnFeedRetry.setOnClickListener(v -> viewModel.loadFeed(true));
 
-        btnBack.setOnClickListener(v ->
-                viewModel.closeTravel()
+        viewModel.getItems().observe(getViewLifecycleOwner(), items -> {
+            adapter.setItems(items);
+            renderState();
+        });
+
+        viewModel.getLoading().observe(getViewLifecycleOwner(), loading -> {
+            if (!Boolean.TRUE.equals(loading)) {
+                swipeRefreshFeed.setRefreshing(false);
+            }
+            renderState();
+        });
+
+        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
+            if (message != null && hasItems() && isAdded() && getView() != null) {
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                viewModel.clearError();
+                return;
+            }
+            renderState();
+        });
+
+        viewModel.getFavouriteIds().observe(getViewLifecycleOwner(), ids ->
+                adapter.setFavouriteIds(ids)
         );
 
-        // Следим за выбранным путешествием
-        viewModel.getSelectedTravel().observe(
-                getViewLifecycleOwner(),
-                this::showTravel
-        );
+        viewModel.loadFeed(false);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) {
+            viewModel.loadFeed(true);
+            viewModel.refreshFavourites();
+        }
     }
 
     // Настройка списка путешествий
-    private void setupFeed(View view) {
-
-        RecyclerView recyclerView =
-                view.findViewById(R.id.rvTravels);
-
+    private void setupFeed() {
         // Сетка в две колонки
         StaggeredGridLayoutManager layoutManager =
                 new StaggeredGridLayoutManager(
@@ -99,77 +135,92 @@ public class FeedFragment extends Fragment {
 
         recyclerView.setLayoutManager(layoutManager);
 
-        // Тестовые путешествия
-        List<FeedAdapter.TravelItem> travels = new ArrayList<>();
-
-        travels.add(new FeedAdapter.TravelItem(
-                "Беловежская пуща",
-                "Беловежская пуща",
-                "Беловежская пуща — один из крупнейших и старейших лесных массивов Европы. Здесь можно увидеть уникальную природу и познакомиться с местной фауной.",
-                255
-        ));
-
-        travels.add(new FeedAdapter.TravelItem(
-                "Несвиж",
-                "Удивительный Несвиж",
-                "Несвиж — город с богатой историей и архитектурным наследием. Главной достопримечательностью является знаменитый Несвижский замок.",
-                335
-        ));
-
-        travels.add(new FeedAdapter.TravelItem(
-                "Брест",
-                "Как не заскучать в Бресте",
-                "Брест — один из крупнейших городов республики Беларусь. За 1000-ю историю он входил в состав нескольких государств, культура которых сформировала уникальную городскую атмосферу. Город — навсегда останется в мировой истории местом воинской славы и стойкости.",
-                235
-        ));
-
-        travels.add(new FeedAdapter.TravelItem(
-                "Витебск",
-                "Идеальный тур по Витебску",
-                "Витебск — один из старейших городов Беларуси. Здесь сочетаются историческая архитектура, культурные достопримечательности и живописные виды.",
-                235
-        ));
-
-        travels.add(new FeedAdapter.TravelItem(
-                "Минск",
-                "Прогулка по столице",
-                "Минск — столица Беларуси, в которой исторические улицы соседствуют с современной архитектурой. Здесь найдётся множество интересных мест для прогулок.",
-                250
-        ));
-
-        travels.add(new FeedAdapter.TravelItem(
-                "Гродно",
-                "Выходные в Гродно",
-                "Гродно известен своей старинной архитектурой, уютными улицами и красивыми видами на Неман.",
-                280
-        ));
-
-        // Создаём адаптер
-        FeedAdapter adapter = new FeedAdapter(
-                travels,
-                travel -> viewModel.selectTravel(travel)
+        adapter = new FeedAdapter(
+                null,
+                this::openTravelDetails,
+                this::toggleFavourite
         );
 
         recyclerView.setAdapter(adapter);
     }
 
-    // Переключение между лентой и подробностями
-    private void showTravel(FeedAdapter.TravelItem travel) {
+    private boolean hasItems() {
+        List<FeedAdapter.TravelItem> items = viewModel.getItems().getValue();
+        return items != null && !items.isEmpty();
+    }
 
-        if (travel == null) {
-
-            feedListScreen.setVisibility(View.VISIBLE);
-            travelDetailScreen.setVisibility(View.GONE);
-
-        } else {
-
-            feedListScreen.setVisibility(View.GONE);
-            travelDetailScreen.setVisibility(View.VISIBLE);
-
-            // Заполняем экран данными выбранной карточки
-            tvDetailCity.setText(travel.getCity());
-            tvDetailTitle.setText(travel.getTitle());
-            tvDetailDescription.setText(travel.getDescription());
+    private void renderState() {
+        if (feedStateContainer == null || !isAdded() || getView() == null) {
+            return;
         }
+
+        boolean hasItems = hasItems();
+        boolean loading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
+        String error = viewModel.getError().getValue();
+
+        if (hasItems) {
+            feedStateContainer.setVisibility(View.GONE);
+            swipeRefreshFeed.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        feedStateContainer.setVisibility(View.VISIBLE);
+
+        if (loading || !viewModel.isFeedLoaded()) {
+            feedProgress.setVisibility(View.VISIBLE);
+            tvFeedState.setTextColor(ContextCompat.getColor(
+                    requireContext(), R.color.secondary_text));
+            tvFeedState.setText(R.string.feed_loading);
+            btnFeedRetry.setVisibility(View.GONE);
+        } else if (error != null) {
+            feedProgress.setVisibility(View.GONE);
+            tvFeedState.setTextColor(ContextCompat.getColor(
+                    requireContext(), R.color.error));
+            tvFeedState.setText(error);
+            btnFeedRetry.setVisibility(View.VISIBLE);
+        } else {
+            feedProgress.setVisibility(View.GONE);
+            tvFeedState.setTextColor(ContextCompat.getColor(
+                    requireContext(), R.color.secondary_text));
+            tvFeedState.setText(R.string.feed_empty);
+            btnFeedRetry.setVisibility(View.GONE);
+        }
+    }
+
+    private void openTravelDetails(FeedAdapter.TravelItem travel) {
+        if (travel == null || travel.getTravelId() <= 0L) {
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putLong(TripDetailFragment.ARG_TRAVEL_ID, travel.getTravelId());
+        args.putLong(TripDetailFragment.ARG_PUBLICATION_ID, travel.getPublicationId());
+        args.putString(TripDetailFragment.ARG_TITLE, travel.getTitle());
+        args.putString(TripDetailFragment.ARG_DESCRIPTION, travel.getDescription());
+        NavHostFragment.findNavController(this)
+                .navigate(R.id.action_feedFragment_to_tripDetailFragment, args);
+    }
+
+    private void toggleFavourite(FeedAdapter.TravelItem travel) {
+        if (travel == null) {
+            return;
+        }
+        viewModel.toggleFavourite(travel.getPublicationId(), new ApiCallback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean data) {
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                if (!isAdded() || getView() == null) {
+                    return;
+                }
+                String message = FeedItems.errorMessage(
+                        requireContext(),
+                        error,
+                        getString(R.string.feed_favourite_error)
+                );
+                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 }

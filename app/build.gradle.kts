@@ -64,6 +64,7 @@ dependencies {
     implementation(libs.ui.tooling.preview)
     testImplementation(libs.junit)
     implementation(libs.recyclerview)
+    implementation(libs.swiperefreshlayout)
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
     implementation(libs.gson)

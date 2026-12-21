@@ -13,13 +13,26 @@
     <fragment
         android:id="@+id/tripDetailFragment"
         android:name="com.byventure.app.ui.trip.details.TripDetailFragment"
-        android:label="TripDetailFragment" />
+        android:label="TripDetailFragment">
+        <action
+            android:id="@+id/action_tripDetailFragment_to_publishTravelFragment"
+            app:destination="@id/publishTravelFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/publishTravelFragment"
+        android:name="com.byventure.app.ui.publication.PublishTravelFragment"
+        android:label="Публикация" />
 
     <fragment
         android:id="@+id/feedFragment"
         android:name="com.byventure.app.ui.feed.FeedFragment"
         android:label="Лента"
-        tools:layout="@layout/fragment_feed" />
+        tools:layout="@layout/fragment_feed">
+        <action
+            android:id="@+id/action_feedFragment_to_tripDetailFragment"
+            app:destination="@id/tripDetailFragment" />
+    </fragment>
     <fragment
         android:id="@+id/profileFragment"
         android:name="com.byventure.app.ui.profile.ProfileFragment"

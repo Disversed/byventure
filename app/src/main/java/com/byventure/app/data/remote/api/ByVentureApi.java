@@ -1,6 +1,8 @@
 package com.byventure.app.data.remote.api;
 
 import com.byventure.app.data.remote.dto.request.CheckAvailabilityRequest;
+import com.byventure.app.data.remote.dto.request.CreateFavouriteRequest;
+import com.byventure.app.data.remote.dto.request.CreatePublicationRequest;
 import com.byventure.app.data.remote.dto.request.CreateTravelPlanRequest;
 import com.byventure.app.data.remote.dto.request.LoginRequest;
 import com.byventure.app.data.remote.dto.request.RegisterRequest;
@@ -8,6 +10,9 @@ import com.byventure.app.data.remote.dto.response.AuthResponse;
 import com.byventure.app.data.remote.dto.response.BudgetCategoryResponse;
 import com.byventure.app.data.remote.dto.response.CheckAvailabilityResponse;
 import com.byventure.app.data.remote.dto.response.EventResponse;
+import com.byventure.app.data.remote.dto.response.FavouriteResponse;
+import com.byventure.app.data.remote.dto.response.PageResponse;
+import com.byventure.app.data.remote.dto.response.PublicationResponse;
 import com.byventure.app.data.remote.dto.response.TicketResponse;
 import com.byventure.app.data.remote.dto.response.TravelListItemResponse;
 import com.byventure.app.data.remote.dto.response.TravelResponse;
@@ -18,9 +23,11 @@ import java.util.List;
 
 import retrofit2.Call;
 import retrofit2.http.Body;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
+import retrofit2.http.Query;
 
 /**
  * HTTP-контракт серверной части ByVenture.
@@ -91,6 +98,47 @@ public interface ByVentureApi {
     Call<ArchivedResponse> createArchived(
             @Body CreateArchivedRequest request
     );
+
+
+    // ---------- Публикации (лента) ----------
+
+    /** Публикации других пользователей (текущий пользователь исключается сервером). */
+    @GET("api/v1/publications")
+    Call<PageResponse<PublicationResponse>> getPublications(
+            @Query("page") int page,
+            @Query("size") int size
+    );
+
+    /** Публикация по id. */
+    @GET("api/v1/publications/{id}")
+    Call<PublicationResponse> getPublication(@Path("id") long id);
+
+    /** Создание публикации для существующего путешествия. */
+    @POST("api/v1/publications")
+    Call<PublicationResponse> createPublication(@Body CreatePublicationRequest request);
+
+    /** Публикации конкретного пользователя (для профиля текущего пользователя). */
+    @GET("api/v1/publications/user/{userId}")
+    Call<List<PublicationResponse>> getUserPublications(@Path("userId") long userId);
+
+    /** Удаление собственной публикации (204 No Content). */
+    @DELETE("api/v1/publications/{id}")
+    Call<Void> deletePublication(@Path("id") long id);
+
+
+    // ---------- Избранное ----------
+
+    /** Избранные публикации пользователя. */
+    @GET("api/v1/favourites/user/{userId}")
+    Call<List<FavouriteResponse>> getFavourites(@Path("userId") long userId);
+
+    /** Добавление публикации в избранное. */
+    @POST("api/v1/favourites")
+    Call<FavouriteResponse> createFavourite(@Body CreateFavouriteRequest request);
+
+    /** Удаление публикации из избранного (204 No Content). */
+    @DELETE("api/v1/favourites/{publicationId}")
+    Call<Void> deleteFavourite(@Path("publicationId") long publicationId);
 
 
 }

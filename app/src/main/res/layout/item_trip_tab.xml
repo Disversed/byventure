@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:paddingHorizontal="4dp">
+
+    <TextView
+        android:id="@+id/tvTabTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_trip_tab"
+        android:duplicateParentState="true"
+        android:fontFamily="@font/rubik_family"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingHorizontal="12dp"
+        android:textColor="@color/trip_tab_text"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        tools:text="Маршрут" />
+
+</FrameLayout>

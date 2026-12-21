@@ -42,6 +42,31 @@ public final class ApiCalls {
         });
     }
 
+    /**
+     * Для эндпоинтов без тела ответа (например, DELETE избранного с 204 No Content).
+     * Успешный пустой ответ считается успехом, ошибки разбираются так же, как в enqueue.
+     */
+    public static void enqueueVoid(Call<Void> call, final ApiCallback<Void> callback) {
+        call.enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                if (response.isSuccessful()) {
+                    callback.onSuccess(null);
+                } else {
+                    callback.onError(parseError(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                if (call.isCanceled()) {
+                    return;
+                }
+                callback.onError(ApiError.network(t));
+            }
+        });
+    }
+
     private static ApiError parseError(Response<?> response) {
         String code = null;
         String message = "Ошибка сервера (" + response.code() + ")";

@@ -120,11 +120,51 @@
     <string name="trip_detail_budget_spent">Потрачено</string>
     <string name="trip_detail_budget_total">из %1$s</string>
     <string name="trip_detail_category_fallback">Категория</string>
+    <string name="trip_detail_tab_description">Описание</string>
     <string name="trip_detail_tab_route">Маршрут</string>
     <string name="trip_detail_tab_budget">Бюджет</string>
     <string name="trip_detail_tab_events">События</string>
     <string name="trip_detail_tab_tickets">Билеты</string>
     <string name="trip_detail_retry">Повторить</string>
+    <string name="trip_detail_upcoming">В предстоящие</string>
+    <string name="trip_detail_description_empty">Описание отсутствует</string>
     <string name="category_transport">Транспорт</string>
     <string name="cd_back">Назад</string>
+
+    <!-- Лента и избранное -->
+    <string name="feed_empty">Нет доступных путешествий</string>
+    <string name="feed_loading">Загрузка ленты…</string>
+    <string name="feed_error">Не удалось загрузить ленту</string>
+    <string name="feed_favourite_add">Добавить в избранное</string>
+    <string name="feed_favourite_remove">Удалить из избранного</string>
+    <string name="feed_favourite_error">Не удалось обновить избранное</string>
+    <string name="favourites_empty">Здесь пока ничего нет</string>
+    <string name="favourites_loading">Загрузка избранного…</string>
+    <string name="favourites_error">Не удалось загрузить избранное</string>
+    <string name="favourites_user_error">Не удалось определить пользователя</string>
+
+    <!-- Создание публикации -->
+    <string name="publication_screen_title">Публикация</string>
+    <string name="publication_trip_title_label">Название поездки</string>
+    <string name="publication_caption_label">Подпись публикации</string>
+    <string name="publication_caption_hint">Подпись</string>
+    <string name="publication_finish">Завершить публикацию</string>
+    <string name="publication_finishing">Публикация…</string>
+    <string name="publication_add_photo">Добавить фото</string>
+    <string name="publication_remove_photo">Удалить фотографию</string>
+    <string name="publication_title_required">Введите название поездки</string>
+    <string name="publication_title_too_long">Название не должно превышать 120 символов</string>
+    <string name="publication_caption_too_long">Подпись не должна превышать 255 символов</string>
+    <string name="publication_travel_error">Не удалось определить путешествие</string>
+    <string name="publication_success">Публикация создана</string>
+    <string name="publication_error">Не удалось опубликовать путешествие</string>
+    <string name="publication_photo_limit">Можно добавить не более 20 фотографий</string>
+
+    <!-- Публикации в профиле -->
+    <string name="publications_loading">Загрузка публикаций…</string>
+    <string name="publications_empty">У вас пока нет публикаций</string>
+    <string name="publications_error">Не удалось загрузить публикации</string>
+    <string name="publications_delete">Удалить публикацию</string>
+    <string name="publications_deleted">Публикация удалена</string>
+    <string name="publications_delete_error">Не удалось удалить публикацию</string>
 </resources>

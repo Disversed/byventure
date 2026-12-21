@@ -38,15 +38,14 @@ public class MainActivity extends AppCompatActivity {
     private NavController navController;
 
 
-    // Экраны, на которых скрыты нижнее меню и верхняя панель
     private final Set<Integer> hideBarsOn = new HashSet<>(Arrays.asList(
             R.id.authFragment,
             R.id.registerFragment,
             R.id.passwordFragment,
-            R.id.tripDetailFragment
+            R.id.tripDetailFragment,
+            R.id.publishTravelFragment
     ));
 
-    // Экраны, где скрыто только нижнее меню
     private final Set<Integer> hideBottomBarOn = new HashSet<>(Arrays.asList(
             R.id.newTripBudgetFragment,
             R.id.newTripTicketsAndBooksFragment,
@@ -61,11 +60,8 @@ public class MainActivity extends AppCompatActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Android 17 требует явного разрешения на доступ к локальной сети.
-        // Без него запросы к серверу разработки (http://10.0.2.2:8080) не проходят.
         requestLocalNetworkPermission();
 
-        // обработка клавиатуры (то что снизу поднимется)
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());

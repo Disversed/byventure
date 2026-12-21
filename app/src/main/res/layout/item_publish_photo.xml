@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="185dp"
+    android:layout_height="245dp"
+    android:layout_marginEnd="10dp">
+
+    <ImageView
+        android:id="@+id/ivPublishPhoto"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_feed_detail_image"
+        android:clipToOutline="true"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
+
+    <ImageButton
+        android:id="@+id/btnRemovePublishPhoto"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_photo_delete"
+        android:contentDescription="@string/publication_remove_photo"
+        android:padding="6dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_cross"
+        app:tint="@color/white" />
+
+</FrameLayout>
