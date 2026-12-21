@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_graph"
-    app:startDestination="@id/tripDetailFragment">
+    app:startDestination="@id/tripsFragment">
 
     <fragment
         android:id="@+id/mainFragment"
@@ -57,6 +57,13 @@
         <action
             android:id="@+id/action_trips_to_budget"
             app:destination="@id/newTripBudgetFragment" />
+        <!-- Точка интеграции «текущее путешествие»: когда у пользователя есть
+             активная поездка, TripsFragment открывает MainFragment через это действие. -->
+        <action
+            android:id="@+id/action_trips_to_main"
+            app:destination="@id/mainFragment"
+            app:popUpTo="@id/tripsFragment"
+            app:popUpToInclusive="true" />
     </fragment>
     <fragment
         android:id="@+id/newTripBudgetFragment"

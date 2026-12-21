@@ -30,7 +30,17 @@ public class MainViewModel extends ViewModel {
      * Метод-заглушка: здесь в будущем будет запрос в базу данных или на сервер
      */
     public void loadMainData() {
-        // TODO: Дописать логику запроса активного путешествия и финансов
+        // TODO(текущее путешествие): данные уже можно получить с сервера.
+        //  Вариант 1 (готовый запрос во ViewModel создания маршрута):
+        //      NewTripViewModel vm = new ViewModelProvider(requireActivity())
+        //              .get(NewTripViewModel.class);
+        //      vm.getCurrentTravelResult().observe(...); // TravelResponse
+        //      vm.loadCurrentTravel();
+        //  Вариант 2 (напрямую из репозитория):
+        //      new TripRepository(requireContext()).getCurrentTravel(callback);
+        //  Сервер: GET /api/v1/travels/current, токен подставляется автоматически.
+        //  Если поездки нет — придёт 404 TRAVEL_NOT_FOUND, и вкладка «Маршруты»
+        //  должна показать TripsFragment (создание нового маршрута).
 
         // Эмулируем данные для примера:
         budgetState.setValue(new BudgetModel(150, 100, 50));

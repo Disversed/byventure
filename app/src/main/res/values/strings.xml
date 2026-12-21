@@ -18,6 +18,8 @@
     <string name="auth_no_account">У вас нет аккаунта? </string>
     <string name="auth_register_link">Зарегистрироваться</string>
     <string name="auth_error_invalid_credentials">Неверное имя пользователя или пароль</string>
+    <string name="auth_error_network">Нет соединения с сервером. Проверьте подключение и повторите попытку.</string>
+    <string name="auth_error_server">Ошибка сервера. Повторите попытку позже.</string>
 
     <!-- Регистрация: данные -->
     <string name="register_title">Укажите свои данные</string>
@@ -102,4 +104,8 @@
     <string name="events_add">Добавить событие</string>
     <string name="time_event">Время</string>
     <string name="summary_save">Сохранить маршрут</string>
+    <string name="summary_saving">Сохранение…</string>
+    <string name="summary_saved">Маршрут успешно сохранён</string>
+    <string name="summary_save_error">Не удалось сохранить маршрут: %1$s</string>
+    <string name="summary_save_invalid_data">Не удалось подготовить данные маршрута</string>
 </resources>

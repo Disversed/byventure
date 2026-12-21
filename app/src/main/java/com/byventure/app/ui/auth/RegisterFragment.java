@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,15 +17,20 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.byventure.app.R;
+import com.byventure.app.data.remote.ApiError;
+import com.byventure.app.data.remote.dto.response.CheckAvailabilityResponse;
 import com.byventure.app.databinding.FragmentRegisterBinding;
 import com.byventure.app.ui.auth.logic.AuthViewModel;
 import com.byventure.app.ui.auth.logic.SimpleTextWatcher;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.Map;
+
 public class RegisterFragment extends Fragment {
 
     private FragmentRegisterBinding binding;
     private AuthViewModel viewModel;
+    private boolean checking;
 
     @Nullable
     @Override
@@ -78,10 +84,37 @@ public class RegisterFragment extends Fragment {
         });
 
         binding.btnNext.setOnClickListener(v -> onNextClicked());
+
+        viewModel.getCheckLoading().observe(getViewLifecycleOwner(), loading -> {
+            checking = Boolean.TRUE.equals(loading);
+            updateButtonState();
+        });
+
+        viewModel.getCheckResult().observe(getViewLifecycleOwner(), result -> {
+            if (result == null) return;
+
+            if (result.isSuccess()) {
+                boolean available = applyAvailability(result.getData());
+                viewModel.clearCheckResult();
+                if (available) {
+                    // Логин и контакт свободны — переходим к вводу пароля.
+                    NavHostFragment.findNavController(this)
+                            .navigate(R.id.action_registerFragment_to_passwordFragment);
+                }
+            } else {
+                showCheckError(result.getError());
+                viewModel.clearCheckResult();
+            }
+        });
+
         updateButtonState();
     }
 
     private void onNextClicked() {
+        if (checking) return;
+        binding.tilContact.setError(null);
+        binding.tilUsername.setError(null);
+
         String contact = textOf(binding.etContact);
         String username = textOf(binding.etUsername);
         boolean valid = true;
@@ -90,35 +123,60 @@ public class RegisterFragment extends Fragment {
         if (!isEmailOrPhone(contact)) {
             binding.tilContact.setError(getString(R.string.register_error_contact_format));
             valid = false;
-        } else if (isContactTaken(contact)) {
-            binding.tilContact.setError(getString(R.string.register_error_contact_taken));
-            valid = false;
         }
 
         // Имя пользователя
         if (username.length() < 3) {
             binding.tilUsername.setError(getString(R.string.register_error_username_short));
             valid = false;
-        } else if (isUsernameTaken(username)) {
-            binding.tilUsername.setError(getString(R.string.register_error_username_taken));
-            valid = false;
         }
 
         if (!valid) return;
 
-        // Данные уже во ViewModel, переход к вводу пароля
-        NavHostFragment.findNavController(this)
-                .navigate(R.id.action_registerFragment_to_passwordFragment);
+        // Занятость логина и контакта проверяет сервер.
+        viewModel.checkAvailability(username, contact);
     }
 
-    // TODO: это заглушка. Заменить на проверку на сервере
-    private boolean isContactTaken(String contact) {
-        return "test@test.com".equalsIgnoreCase(contact);
+    /** true — оба значения свободны и можно переходить дальше. */
+    private boolean applyAvailability(@Nullable CheckAvailabilityResponse data) {
+        if (data == null) {
+            Toast.makeText(requireContext(), R.string.auth_error_server, Toast.LENGTH_LONG).show();
+            return false;
+        }
+
+        boolean available = true;
+        if (!data.isContactAvailable()) {
+            binding.tilContact.setError(getString(R.string.register_error_contact_taken));
+            available = false;
+        }
+        if (!data.isUsernameAvailable()) {
+            binding.tilUsername.setError(getString(R.string.register_error_username_taken));
+            available = false;
+        }
+        return available;
     }
 
-    // TODO: это заглушка. Заменить на проверку на сервере
-    private boolean isUsernameTaken(String username) {
-        return "Дима".equalsIgnoreCase(username);
+    private void showCheckError(@Nullable ApiError error) {
+        if (error == null) return;
+
+        if (error.isNetworkError()) {
+            Toast.makeText(requireContext(), R.string.auth_error_network, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Map<String, String> fields = error.getFieldErrors();
+        String contactError = fields.get("contact");
+        String usernameError = fields.get("username");
+        if (contactError != null) binding.tilContact.setError(contactError);
+        if (usernameError != null) binding.tilUsername.setError(usernameError);
+
+        if (contactError == null && usernameError == null) {
+            Toast.makeText(requireContext(),
+                    error.getMessage().isEmpty()
+                            ? getString(R.string.auth_error_server)
+                            : error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private boolean isEmailOrPhone(String value) {
@@ -129,8 +187,9 @@ public class RegisterFragment extends Fragment {
     }
 
     private void updateButtonState() {
-        binding.btnNext.setEnabled(
-                !textOf(binding.etContact).isEmpty() && !textOf(binding.etUsername).isEmpty());
+        binding.btnNext.setEnabled(!checking
+                && !textOf(binding.etContact).isEmpty()
+                && !textOf(binding.etUsername).isEmpty());
     }
 
     private String textOf(TextInputEditText editText) {

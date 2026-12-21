@@ -1,16 +1,27 @@
 package com.byventure.app.ui.trip.new_trip;
 
+import android.app.Application;
+
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 
+import com.byventure.app.data.mapper.TravelPlanMapper;
+import com.byventure.app.data.remote.ApiCallback;
+import com.byventure.app.data.remote.ApiError;
+import com.byventure.app.data.remote.ApiResult;
+import com.byventure.app.data.remote.dto.request.CreateTravelPlanRequest;
+import com.byventure.app.data.remote.dto.response.TravelResponse;
+import com.byventure.app.data.repository.TripRepository;
 import com.byventure.app.ui.trip.budget.BudgetCategory;
 import com.byventure.app.ui.trip.model.SummaryRow;
 import com.byventure.app.ui.trip.model.TripEntry;
 import com.byventure.app.ui.trip.model.TripEvent;
 import com.byventure.app.ui.trip.model.TripRow;
+import com.byventure.app.ui.trip.new_trip.common.TripFormats;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,10 +30,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Единый ViewModel флоу создания маршрута. Живёт на уровне Activity. */
-public class NewTripViewModel extends ViewModel {
+public class NewTripViewModel extends AndroidViewModel {
 
     public static final int MAX_TRIP_DAYS = 60;
     public static final int MAX_TITLE_LENGTH = 60;
@@ -50,11 +62,23 @@ public class NewTripViewModel extends ViewModel {
     // ---- итоговый маршрут ----
     private final MediatorLiveData<List<SummaryRow>> summaryRows = new MediatorLiveData<>();
 
+    // ---- сохранение на сервер ----
+    private final TripRepository tripRepository;
+    private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
+    private final MutableLiveData<ApiResult<TravelResponse>> saveResult = new MutableLiveData<>();
+
+    // ---- текущая поездка (точка интеграции для экрана MainFragment) ----
+    private final MutableLiveData<ApiResult<TravelResponse>> currentTravelResult =
+            new MutableLiveData<>();
+
     private interface DayContent {
         void addRowsFor(LocalDate day, List<TripRow> out);
     }
 
-    public NewTripViewModel() {
+    public NewTripViewModel(@NonNull Application application) {
+        super(application);
+        tripRepository = new TripRepository(application);
+
         rows.addSource(startDate, v -> rebuildRows());
         rows.addSource(endDate, v -> rebuildRows());
         rows.addSource(entries, v -> rebuildRows());
@@ -173,6 +197,133 @@ public class NewTripViewModel extends ViewModel {
     // ================= итоговый маршрут =================
     public LiveData<List<SummaryRow>> getSummaryRows() { return summaryRows; }
 
+    // ================= сохранение маршрута =================
+
+    public LiveData<Boolean> getSaving() { return saving; }
+
+    public LiveData<ApiResult<TravelResponse>> getSaveResult() { return saveResult; }
+
+    public void clearSaveResult() { saveResult.setValue(null); }
+
+    /**
+     * Сохраняет все данные флоу на сервер одним запросом
+     * POST /api/v1/travels/with-plan.
+     *
+     * Сначала загружается справочник категорий (чтобы получить их id),
+     * затем собранный маршрут отправляется целиком. Сервер сохраняет
+     * поездку, бюджет, события и билеты в одной транзакции.
+     */
+    public void saveCurrentTrip() {
+        if (Boolean.TRUE.equals(saving.getValue())) return;
+
+        final LocalDate start = startDate.getValue();
+        final LocalDate end = endDate.getValue();
+        final BigDecimal totalAmount = budget;
+        final Set<BudgetCategory> categories = getSelectedCategoriesValue();
+
+        if (start == null || end == null) {
+            saveResult.setValue(ApiResult.failure(
+                    ApiError.local("Не выбраны даты поездки")));
+            return;
+        }
+        if (totalAmount == null) {
+            saveResult.setValue(ApiResult.failure(
+                    ApiError.local("Не заполнен бюджет поездки")));
+            return;
+        }
+        if (categories.isEmpty()) {
+            saveResult.setValue(ApiResult.failure(
+                    ApiError.local("Не выбрано ни одной категории бюджета")));
+            return;
+        }
+
+        saving.setValue(true);
+        saveResult.setValue(null);
+
+        tripRepository.loadCategoryIds(new ApiCallback<Map<String, Integer>>() {
+            @Override
+            public void onSuccess(Map<String, Integer> categoryIds) {
+                CreateTravelPlanRequest request;
+                try {
+                    request = TravelPlanMapper.toRequest(
+                            buildTitle(start, end),
+                            start,
+                            end,
+                            totalAmount,
+                            categories,
+                            entries.getValue(),
+                            events.getValue(),
+                            categoryIds
+                    );
+                } catch (RuntimeException ex) {
+                    saving.setValue(false);
+                    saveResult.setValue(ApiResult.failure(
+                            ApiError.local("Не удалось подготовить данные маршрута")));
+                    return;
+                }
+
+                tripRepository.createTravelPlan(request,
+                        new ApiCallback<TravelResponse>() {
+                            @Override
+                            public void onSuccess(TravelResponse data) {
+                                saving.setValue(false);
+                                saveResult.setValue(ApiResult.success(data));
+                            }
+
+                            @Override
+                            public void onError(ApiError error) {
+                                saving.setValue(false);
+                                saveResult.setValue(ApiResult.failure(error));
+                            }
+                        });
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                saving.setValue(false);
+                saveResult.setValue(ApiResult.failure(error));
+            }
+        });
+    }
+
+    /**
+     * Название маршрута в текущем дизайне нигде не вводится, поэтому оно
+     * формируется из дат. Если появится поле «название поездки», замените
+     * этот метод на сохранённое значение из ViewModel.
+     */
+    private String buildTitle(LocalDate start, LocalDate end) {
+        return "Поездка " + start.format(TripFormats.DATE)
+                + " – " + end.format(TripFormats.DATE);
+    }
+
+    // ================= текущая поездка =================
+    /**
+     * ТОЧКА ИНТЕГРАЦИИ ДЛЯ РАЗРАБОТЧИКА «ТЕКУЩЕЕ ПУТЕШЕСТВИЕ».
+     *
+     * Загружает текущую поездку пользователя (GET /api/v1/travels/current).
+     * Используйте в TripsFragment:
+     *  - success + data != null -> открыть MainFragment с этой поездкой;
+     *  - error с кодом TRAVEL_NOT_FOUND -> активной поездки нет, остаёмся
+     *    на экране создания маршрута (текущее поведение).
+     */
+    public void loadCurrentTravel() {
+        tripRepository.getCurrentTravel(new ApiCallback<TravelResponse>() {
+            @Override
+            public void onSuccess(TravelResponse data) {
+                currentTravelResult.setValue(ApiResult.success(data));
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                currentTravelResult.setValue(ApiResult.failure(error));
+            }
+        });
+    }
+
+    public LiveData<ApiResult<TravelResponse>> getCurrentTravelResult() {
+        return currentTravelResult;
+    }
+
     // ================= сброс =================
     /** Начало нового флоу создания маршрута. */
     public void reset() {
@@ -182,6 +333,8 @@ public class NewTripViewModel extends ViewModel {
         events.setValue(Collections.<TripEvent>emptyList());
         startDate.setValue(null);
         endDate.setValue(null);
+        saving.setValue(false);
+        saveResult.setValue(null);
     }
 
     // ================= построение списков =================

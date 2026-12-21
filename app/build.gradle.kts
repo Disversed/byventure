@@ -17,6 +17,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Базовый адрес сервера.
+        // 10.0.2.2 — это localhost компьютера из Android-эмулятора.
+        // На реальном устройстве замените на IP компьютера в локальной сети
+        // (например, "http://192.168.1.10:8080/"), либо на адрес развёрнутого сервера.
+        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
     }
 
     buildTypes {
@@ -34,6 +40,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+        buildConfig = true
     }
 }
 
@@ -57,6 +64,9 @@ dependencies {
     implementation(libs.ui.tooling.preview)
     testImplementation(libs.junit)
     implementation(libs.recyclerview)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.gson)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

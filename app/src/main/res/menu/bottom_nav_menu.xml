@@ -6,8 +6,11 @@
         android:icon="@drawable/ic_home"
         android:title="@string/main" />
 
+    <!-- Вкладка «Маршруты» по умолчанию показывает создание нового маршрута.
+         Когда появится активная поездка, экран mainFragment будет открываться
+         из TripsFragment (см. комментарий там). -->
     <item
-        android:id="@+id/mainFragment"
+        android:id="@+id/tripsFragment"
         android:icon="@drawable/ic_navigation"
         android:title="@string/routes" />
 

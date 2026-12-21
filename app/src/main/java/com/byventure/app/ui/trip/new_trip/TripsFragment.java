@@ -42,6 +42,26 @@ public class TripsFragment extends Fragment {
                 NewTripDatesBottomSheet.RESULT_KEY, getViewLifecycleOwner(),
                 (key, bundle) -> NavHostFragment.findNavController(this)
                         .navigate(R.id.action_trips_to_budget));
+
+        // =====================================================================
+        // ТОЧКА ИНТЕГРАЦИИ ДЛЯ РАЗРАБОТЧИКА «ТЕКУЩЕЕ ПУТЕШЕСТВИЕ»
+        // =====================================================================
+        // Сейчас вкладка «Маршруты» всегда показывает этот экран (создание).
+        // Когда MainFragment будет уметь отображать поездку, раскомментируйте
+        // код ниже: если у пользователя есть текущая поездка, сразу открывается
+        // mainFragment, иначе остаётся кнопка «Создать маршрут».
+        //
+        // vm.getCurrentTravelResult().observe(getViewLifecycleOwner(), result -> {
+        //     if (result == null || !result.isSuccess() || result.getData() == null) return;
+        //     NavHostFragment.findNavController(this).navigate(R.id.action_trips_to_main);
+        // });
+        // vm.loadCurrentTravel();
+        //
+        // После завершения поездки сервер перестанет возвращать её в
+        // GET /api/v1/travels/current (404 TRAVEL_NOT_FOUND), и этот экран
+        // снова покажет создание нового маршрута. Данные для MainFragment
+        // приходят в result.getData() (TravelResponse).
+        // =====================================================================
     }
 
     @Override
