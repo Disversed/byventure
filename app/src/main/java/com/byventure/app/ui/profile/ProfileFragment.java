@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.byventure.app.R;
 import com.byventure.app.data.remote.ApiCallback;
@@ -22,6 +23,8 @@ import com.byventure.app.data.remote.SessionManager;
 import com.byventure.app.data.remote.dto.response.TravelListItemResponse;
 import com.byventure.app.data.remote.dto.response.UserResponse;
 import com.byventure.app.data.repository.TripRepository;
+import com.byventure.app.ui.trip.details.TripDetailFormat;
+import com.byventure.app.ui.trip.details.TripDetailFragment;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.time.format.DateTimeFormatter;
@@ -262,7 +265,10 @@ public class ProfileFragment extends Fragment {
 
         LayoutInflater inflater = LayoutInflater.from(requireContext());
 
-        for (TravelListItemResponse travel : travels) {
+        for (final TravelListItemResponse travel : travels) {
+            if (travel == null) {
+                continue;
+            }
 
             View item = inflater.inflate(
                     R.layout.item_profile_trip,
@@ -275,7 +281,20 @@ public class ProfileFragment extends Fragment {
             TextView tvDuration = item.findViewById(R.id.tvTripDuration);
             TextView tvVisited = item.findViewById(R.id.tvVisitedPlaces);
 
-            tvTitle.setText(travel.getTitle());
+            final String tripTitle = TripDetailFormat.textOr(
+                    travel.getTitle(), getString(R.string.trip_detail_title_fallback));
+            tvTitle.setText(tripTitle);
+
+            if (travel.getId() != null) {
+                final long travelId = travel.getId();
+                item.setOnClickListener(v -> {
+                    Bundle args = new Bundle();
+                    args.putLong(TripDetailFragment.ARG_TRAVEL_ID, travelId);
+                    args.putString(TripDetailFragment.ARG_TITLE, tripTitle);
+                    NavHostFragment.findNavController(ProfileFragment.this)
+                            .navigate(R.id.action_profileFragment_to_tripDetailFragment, args);
+                });
+            }
 
             if (travel.getStartDate() != null &&
                     travel.getEndDate() != null) {
@@ -286,6 +305,9 @@ public class ProfileFragment extends Fragment {
                                 + travel.getEndDate().format(dateFormatter);
 
                 tvDates.setText(dates);
+                tvDates.setVisibility(View.VISIBLE);
+            } else {
+                tvDates.setVisibility(View.GONE);
             }
 
             tvDuration.setText(

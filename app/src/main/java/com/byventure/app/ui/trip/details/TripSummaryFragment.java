@@ -11,12 +11,17 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.databinding.FragmentTripSummaryBinding;
-import com.byventure.app.ui.trip.model.TripViewModel;
-import com.byventure.app.ui.trip.summary.SummaryAdapter;
 
+import java.util.Collections;
+import java.util.List;
+
+/** Вкладка «Маршрут»: хронологический таймлайн событий и билетов по датам. */
 public class TripSummaryFragment extends Fragment {
 
     private FragmentTripSummaryBinding binding;
+    private TripDetailViewModel viewModel;
+    private TripRouteAdapter adapter;
+    private long travelId = -1L;
 
     @Nullable
     @Override
@@ -28,12 +33,40 @@ public class TripSummaryFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        TripViewModel vm = new ViewModelProvider(requireActivity()).get(TripViewModel.class);
+        super.onViewCreated(view, savedInstanceState);
 
-        SummaryAdapter adapter = new SummaryAdapter();
+        travelId = requireArguments().getLong(TripDetailFragment.ARG_TRAVEL_ID, -1L);
+        viewModel = new ViewModelProvider(requireParentFragment()).get(TripDetailViewModel.class);
+
+        adapter = new TripRouteAdapter();
         binding.rvSummary.setAdapter(adapter);
 
-        vm.getSummaryRows().observe(getViewLifecycleOwner(), adapter::submitList);
+        viewModel.getRouteRowsState().observe(getViewLifecycleOwner(), state -> {
+            if (state == null || state.status == SectionState.Status.LOADING) {
+                adapter.submitList(Collections.emptyList());
+                binding.rvSummary.setVisibility(View.GONE);
+                binding.stateView.showLoading();
+            } else if (state.status == SectionState.Status.ERROR) {
+                adapter.submitList(Collections.emptyList());
+                binding.rvSummary.setVisibility(View.GONE);
+                binding.stateView.showError(
+                        TripDetailFormat.errorMessage(requireContext(), state.error),
+                        v -> viewModel.retry(travelId));
+            } else {
+                List<TripDetailModels.RouteRow> rows = state.data;
+                if (rows == null || rows.isEmpty()) {
+                    adapter.submitList(Collections.emptyList());
+                    binding.rvSummary.setVisibility(View.GONE);
+                    binding.stateView.showEmpty();
+                } else {
+                    binding.stateView.hide();
+                    binding.rvSummary.setVisibility(View.VISIBLE);
+                    adapter.submitList(rows);
+                }
+            }
+        });
+
+        viewModel.load(travelId);
     }
 
     @Override

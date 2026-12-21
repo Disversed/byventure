@@ -42,7 +42,8 @@ public class MainActivity extends AppCompatActivity {
     private final Set<Integer> hideBarsOn = new HashSet<>(Arrays.asList(
             R.id.authFragment,
             R.id.registerFragment,
-            R.id.passwordFragment
+            R.id.passwordFragment,
+            R.id.tripDetailFragment
     ));
 
     // Экраны, где скрыто только нижнее меню

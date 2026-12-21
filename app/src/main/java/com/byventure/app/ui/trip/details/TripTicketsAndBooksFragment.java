@@ -11,16 +11,17 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.databinding.FragmentTripTicketsAndBooksBinding;
-import com.byventure.app.ui.trip.model.TripEntry;
-import com.byventure.app.ui.trip.model.TripViewModel;
-import com.byventure.app.ui.trip.tickets.TripEntryBottomSheet;
-import com.byventure.app.ui.trip.tickets.TripRowAdapter;
 
-import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
 
+/** Вкладка «Билеты» архивной поездки: только просмотр, без добавления и редактирования. */
 public class TripTicketsAndBooksFragment extends Fragment {
 
     private FragmentTripTicketsAndBooksBinding binding;
+    private TripDetailViewModel viewModel;
+    private TripDetailTicketsAdapter adapter;
+    private long travelId = -1L;
 
     @Nullable
     @Override
@@ -32,27 +33,40 @@ public class TripTicketsAndBooksFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        TripViewModel vm = new ViewModelProvider(requireActivity()).get(TripViewModel.class);
+        super.onViewCreated(view, savedInstanceState);
 
-        TripRowAdapter adapter = new TripRowAdapter(new TripRowAdapter.Listener() {
-            @Override
-            public void onAddClick(LocalDate date) {
-                showSheet(TripEntryBottomSheet.forNewEntry(date));
-            }
+        travelId = requireArguments().getLong(TripDetailFragment.ARG_TRAVEL_ID, -1L);
+        viewModel = new ViewModelProvider(requireParentFragment()).get(TripDetailViewModel.class);
 
-            @Override
-            public void onEntryClick(TripEntry entry) {
-                showSheet(TripEntryBottomSheet.forEditing(entry));
-            }
-        });
+        adapter = new TripDetailTicketsAdapter();
         binding.rvEntries.setAdapter(adapter);
 
-        vm.getRows().observe(getViewLifecycleOwner(), adapter::submitList);
-    }
+        viewModel.getTicketRowsState().observe(getViewLifecycleOwner(), state -> {
+            if (state == null || state.status == SectionState.Status.LOADING) {
+                adapter.submitList(Collections.emptyList());
+                binding.rvEntries.setVisibility(View.GONE);
+                binding.stateView.showLoading();
+            } else if (state.status == SectionState.Status.ERROR) {
+                adapter.submitList(Collections.emptyList());
+                binding.rvEntries.setVisibility(View.GONE);
+                binding.stateView.showError(
+                        TripDetailFormat.errorMessage(requireContext(), state.error),
+                        v -> viewModel.retry(travelId));
+            } else {
+                List<TripDetailModels.TicketRow> rows = state.data;
+                if (rows == null || rows.isEmpty()) {
+                    adapter.submitList(Collections.emptyList());
+                    binding.rvEntries.setVisibility(View.GONE);
+                    binding.stateView.showEmpty();
+                } else {
+                    binding.stateView.hide();
+                    binding.rvEntries.setVisibility(View.VISIBLE);
+                    adapter.submitList(rows);
+                }
+            }
+        });
 
-    private void showSheet(TripEntryBottomSheet sheet) {
-        if (getChildFragmentManager().findFragmentByTag(TripEntryBottomSheet.TAG) != null) return;
-        sheet.show(getChildFragmentManager(), TripEntryBottomSheet.TAG);
+        viewModel.load(travelId);
     }
 
     @Override

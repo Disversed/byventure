@@ -2,6 +2,7 @@ package com.byventure.app.data.remote.dto.response;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Ответ /api/v1/travels/with-plan, /api/v1/travels/{id} и /api/v1/travels/current.
@@ -24,16 +25,20 @@ public final class TravelResponse {
     public long getDurationDays() { return durationDays; }
     public BudgetSummary getBudget() { return budget; }
 
-    /** Краткая информация о бюджете поездки (для вкладки «Маршруты»). */
+    /** Полная информация о бюджете поездки вместе с разбивкой по категориям. */
     public static final class BudgetSummary {
+        private Long id;
         private BigDecimal totalAmount;
         private String currency;
         private BigDecimal spentAmount;
         private BigDecimal remainingAmount;
+        private List<BudgetCategoryBreakdownResponse> categories;
 
+        public Long getId() { return id; }
         public BigDecimal getTotalAmount() { return totalAmount; }
         public String getCurrency() { return currency; }
         public BigDecimal getSpentAmount() { return spentAmount; }
         public BigDecimal getRemainingAmount() { return remainingAmount; }
+        public List<BudgetCategoryBreakdownResponse> getCategories() { return categories; }
     }
 }

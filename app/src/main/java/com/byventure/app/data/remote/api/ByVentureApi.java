@@ -7,6 +7,8 @@ import com.byventure.app.data.remote.dto.request.RegisterRequest;
 import com.byventure.app.data.remote.dto.response.AuthResponse;
 import com.byventure.app.data.remote.dto.response.BudgetCategoryResponse;
 import com.byventure.app.data.remote.dto.response.CheckAvailabilityResponse;
+import com.byventure.app.data.remote.dto.response.EventResponse;
+import com.byventure.app.data.remote.dto.response.TicketResponse;
 import com.byventure.app.data.remote.dto.response.TravelListItemResponse;
 import com.byventure.app.data.remote.dto.response.TravelResponse;
 import com.byventure.app.data.remote.dto.request.CreateArchivedRequest;
@@ -62,6 +64,18 @@ public interface ByVentureApi {
     /** Все поездки пользователя (на будущее: архив/история). */
     @GET("api/v1/travels")
     Call<List<TravelListItemResponse>> getTravels();
+
+    /** Поездка по id вместе с бюджетом и разбивкой по категориям. */
+    @GET("api/v1/travels/{travelId}")
+    Call<TravelResponse> getTravel(@Path("travelId") long travelId);
+
+    /** События поездки. */
+    @GET("api/v1/travels/{travelId}/events")
+    Call<List<EventResponse>> getTravelEvents(@Path("travelId") long travelId);
+
+    /** Билеты и брони поездки. */
+    @GET("api/v1/travels/{travelId}/tickets")
+    Call<List<TicketResponse>> getTravelTickets(@Path("travelId") long travelId);
 
 
     // ---------- Архив ----------

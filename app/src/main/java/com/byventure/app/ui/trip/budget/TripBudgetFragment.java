@@ -7,20 +7,32 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.byventure.app.R;
+import com.byventure.app.data.remote.dto.response.BudgetCategoryBreakdownResponse;
+import com.byventure.app.data.remote.dto.response.TravelResponse;
 import com.byventure.app.databinding.FragmentTripBudgetBinding;
-import com.byventure.app.ui.trip.details.dialogs.ChangeBudgetSheetFragment;
+import com.byventure.app.ui.trip.details.SectionState;
+import com.byventure.app.ui.trip.details.TripDetailFormat;
+import com.byventure.app.ui.trip.details.TripDetailFragment;
+import com.byventure.app.ui.trip.details.TripDetailViewModel;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
+/** Вкладка «Бюджет» архивной поездки: только реальные данные с сервера. */
 public class TripBudgetFragment extends Fragment {
 
     private FragmentTripBudgetBinding binding;
-    private TripBudgetViewModel viewModel;
+    private TripDetailViewModel viewModel;
+    private BudgetCategoryAdapter adapter;
+    private long travelId = -1L;
 
     public static TripBudgetFragment newInstance() {
         return new TripBudgetFragment();
@@ -30,7 +42,6 @@ public class TripBudgetFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        // Инициализация ViewBinding
         binding = FragmentTripBudgetBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -39,75 +50,100 @@ public class TripBudgetFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        viewModel = new ViewModelProvider(this).get(TripBudgetViewModel.class);
+        travelId = requireArguments().getLong(TripDetailFragment.ARG_TRAVEL_ID, -1L);
+        viewModel = new ViewModelProvider(requireParentFragment()).get(TripDetailViewModel.class);
 
-        setupRecyclerView();
-        setupModeSwitcher();
-        initObservers();
-
-        binding.bottomBar.btnBottomAction.setText("Настроить бюджет");
-        binding.bottomBar.btnBottomAction.setOnClickListener(v -> {
-            ChangeBudgetSheetFragment bottomSheet = new ChangeBudgetSheetFragment();
-            bottomSheet.show(getParentFragmentManager(), "ChangeBudgetSheet");
-        });
-    }
-
-    private void setupRecyclerView() {
+        adapter = new BudgetCategoryAdapter();
         binding.rvBudgetCategories.setLayoutManager(new LinearLayoutManager(requireContext()));
-        // TODO: Создать и подключить CategoryBudgetAdapter для binding.rvBudgetCategories
+        binding.rvBudgetCategories.setAdapter(adapter);
+
+        viewModel.getTravelState().observe(getViewLifecycleOwner(), this::render);
+        viewModel.load(travelId);
     }
 
-    private void setupModeSwitcher() {
-        // Обработка нажатий на сегментированные кнопки («Весь» / «Сегодня»)
-        binding.toggleGroupBudget.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (isChecked) {
-                if (checkedId == R.id.btnTabAll) {
-                    viewModel.setMode(TripBudgetViewModel.BudgetMode.ALL);
-                } else if (checkedId == R.id.btnTabToday) {
-                    viewModel.setMode(TripBudgetViewModel.BudgetMode.TODAY);
+    private void render(@Nullable SectionState<TravelResponse> state) {
+        if (binding == null) return;
+
+        if (state == null || state.status == SectionState.Status.LOADING) {
+            binding.contentScroll.setVisibility(View.GONE);
+            adapter.submitList(Collections.emptyList());
+            binding.stateView.showLoading();
+            return;
+        }
+
+        if (state.status == SectionState.Status.ERROR) {
+            binding.contentScroll.setVisibility(View.GONE);
+            adapter.submitList(Collections.emptyList());
+            binding.stateView.showError(
+                    TripDetailFormat.errorMessage(requireContext(), state.error),
+                    v -> viewModel.retry(travelId));
+            return;
+        }
+
+        TravelResponse travel = state.data;
+        TravelResponse.BudgetSummary budget = travel == null ? null : travel.getBudget();
+        if (budget == null) {
+            binding.contentScroll.setVisibility(View.GONE);
+            adapter.submitList(Collections.emptyList());
+            binding.stateView.showEmpty();
+            return;
+        }
+
+        binding.stateView.hide();
+        binding.contentScroll.setVisibility(View.VISIBLE);
+
+        String currency = budget.getCurrency();
+        BigDecimal spent = budget.getSpentAmount() == null
+                ? BigDecimal.ZERO : budget.getSpentAmount();
+        binding.tvBudgetSpent.setText(TripDetailFormat.formatAmount(spent, currency));
+
+        if (budget.getTotalAmount() != null) {
+            binding.tvBudgetTotal.setText(getString(
+                    R.string.trip_detail_budget_total,
+                    TripDetailFormat.formatAmount(budget.getTotalAmount(), currency)));
+            binding.tvBudgetTotal.setVisibility(View.VISIBLE);
+        } else {
+            binding.tvBudgetTotal.setVisibility(View.GONE);
+        }
+
+        List<BudgetCategoryItem> items = new ArrayList<>();
+        List<BudgetDonutView.Slice> slices = new ArrayList<>();
+        List<BudgetCategoryBreakdownResponse> categories = budget.getCategories();
+        if (categories != null) {
+            for (BudgetCategoryBreakdownResponse category : categories) {
+                if (category == null) continue;
+                BigDecimal amount = category.getSpentAmount() == null
+                        ? BigDecimal.ZERO : category.getSpentAmount();
+                items.add(new BudgetCategoryItem(
+                        category.getName(),
+                        category.getCode(),
+                        category.getIconKey(),
+                        amount,
+                        currency));
+                if (amount.signum() > 0) {
+                    int color = ContextCompat.getColor(requireContext(),
+                            BudgetVisuals.colorRes(category.getCode(), category.getIconKey()));
+                    slices.add(new BudgetDonutView.Slice(amount.floatValue(), color));
                 }
             }
-        });
-    }
+        }
 
-    private void initObservers() {
-        // Наблюдаем за изменением финансовых показателей
-        viewModel.getBudgetSummary().observe(getViewLifecycleOwner(), summary -> {
-            if (summary != null) {
-                updateBudgetUI(summary.planned, summary.spent, summary.remaining);
-            }
-        });
+        binding.donutChart.setSlices(slices);
+        adapter.submitList(items);
 
-        // Наблюдаем за списком категорий трат
-        viewModel.getCategoriesList().observe(getViewLifecycleOwner(), categories -> {
-            if (categories != null) {
-                updateCategoriesAdapterStub(categories);
-            }
-        });
-
-        // Синхронизация состояния кнопок при программном изменении режима
-        viewModel.getCurrentMode().observe(getViewLifecycleOwner(), mode -> {
-            if (mode == TripBudgetViewModel.BudgetMode.ALL) {
-                binding.toggleGroupBudget.check(R.id.btnTabAll);
-            } else {
-                binding.toggleGroupBudget.check(R.id.btnTabToday);
-            }
-        });
-    }
-
-    private void updateBudgetUI(int planned, int spent, int remaining) {
-        binding.tvBudgetPlanned.setText(getString(R.string.bel_rub, planned));
-        binding.tvBudgetSpent.setText(getString(R.string.bel_rub, spent));
-        binding.tvBudgetRemaining.setText(getString(R.string.bel_rub, remaining));
-    }
-
-    private void updateCategoriesAdapterStub(List<TripBudgetViewModel.CategoryExpenseModel> categories) {
-        // TODO: Передать список в адаптер RecyclerView
+        if (items.isEmpty()) {
+            binding.rvBudgetCategories.setVisibility(View.GONE);
+            binding.tvCategoriesEmpty.setVisibility(View.VISIBLE);
+        } else {
+            binding.rvBudgetCategories.setVisibility(View.VISIBLE);
+            binding.tvCategoriesEmpty.setVisibility(View.GONE);
+        }
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        binding = null; // Предотвращаем утечки памяти
+        binding.rvBudgetCategories.setAdapter(null);
+        binding = null;
     }
 }

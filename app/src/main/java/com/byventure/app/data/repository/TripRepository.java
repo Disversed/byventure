@@ -9,6 +9,8 @@ import com.byventure.app.data.remote.ApiError;
 import com.byventure.app.data.remote.api.ByVentureApi;
 import com.byventure.app.data.remote.dto.request.CreateTravelPlanRequest;
 import com.byventure.app.data.remote.dto.response.BudgetCategoryResponse;
+import com.byventure.app.data.remote.dto.response.EventResponse;
+import com.byventure.app.data.remote.dto.response.TicketResponse;
 import com.byventure.app.data.remote.dto.response.TravelListItemResponse;
 import com.byventure.app.data.remote.dto.response.TravelResponse;
 import com.byventure.app.data.remote.dto.request.CreateArchivedRequest;
@@ -84,6 +86,21 @@ public final class TripRepository {
 
     public void getTravels(ApiCallback<List<TravelListItemResponse>> callback) {
         ApiCalls.enqueue(api.getTravels(), callback);
+    }
+
+    /** Поездка по id (с бюджетом и категориями). */
+    public void getTravel(long travelId, ApiCallback<TravelResponse> callback) {
+        ApiCalls.enqueue(api.getTravel(travelId), callback);
+    }
+
+    /** События поездки. */
+    public void getTravelEvents(long travelId, ApiCallback<List<EventResponse>> callback) {
+        ApiCalls.enqueue(api.getTravelEvents(travelId), callback);
+    }
+
+    /** Билеты и брони поездки. */
+    public void getTravelTickets(long travelId, ApiCallback<List<TicketResponse>> callback) {
+        ApiCalls.enqueue(api.getTravelTickets(travelId), callback);
     }
 
 
