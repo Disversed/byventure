@@ -42,6 +42,31 @@ public final class ApiCalls {
         });
     }
 
+    /**
+     * Для запросов, у которых нет тела ответа (DELETE с ответом 204 No Content).
+     * Обычный enqueue здесь не подходит: он считает пустое тело ошибкой.
+     */
+    public static void enqueueVoid(Call<Void> call, final ApiCallback<Void> callback) {
+        call.enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                if (response.isSuccessful()) {
+                    callback.onSuccess(null);
+                } else {
+                    callback.onError(parseError(response));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                if (call.isCanceled()) {
+                    return;
+                }
+                callback.onError(ApiError.network(t));
+            }
+        });
+    }
+
     private static ApiError parseError(Response<?> response) {
         String code = null;
         String message = "Ошибка сервера (" + response.code() + ")";

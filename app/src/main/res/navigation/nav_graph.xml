@@ -9,11 +9,40 @@
         android:id="@+id/mainFragment"
         android:name="com.byventure.app.ui.main.MainFragment"
         android:label="Маршрут"
-        tools:layout="@layout/fragment_main" />
+        tools:layout="@layout/fragment_main">
+        <action
+            android:id="@+id/action_main_to_tripDetail"
+            app:destination="@id/tripDetailFragment" />
+    </fragment>
     <fragment
         android:id="@+id/tripDetailFragment"
         android:name="com.byventure.app.ui.trip.details.TripDetailFragment"
-        android:label="TripDetailFragment" />
+        android:label="Текущее путешествие">
+        <argument
+            android:name="initialTab"
+            android:defaultValue="0"
+            app:argType="integer" />
+        <action
+            android:id="@+id/action_tripDetail_to_categoryExpenses"
+            app:destination="@id/categoryExpensesFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/categoryExpensesFragment"
+        android:name="com.byventure.app.ui.trip.budget.CategoryExpensesFragment"
+        android:label="Траты по категории">
+        <argument
+            android:name="categoryId"
+            android:defaultValue="-1"
+            app:argType="integer" />
+        <argument
+            android:name="categoryName"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="categoryCode"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
 
     <fragment
         android:id="@+id/feedFragment"

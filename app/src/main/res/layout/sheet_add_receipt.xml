@@ -49,6 +49,7 @@
             android:textAppearance="@style/TextAppearance.App.ButtonText" />
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilName"
             style="@style/ByVenture.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -77,6 +78,7 @@
             android:textAppearance="@style/TextAppearance.App.ButtonText" />
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilSum"
             style="@style/ByVenture.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -95,6 +97,39 @@
             android:paddingStart="10dp"
             android:text="Используйте только цифры"
             android:textAppearance="@style/TextAppearance.App.SmallText" />
+    </LinearLayout>
+
+    <!-- Поле выбора: Дата траты -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/relation_level_2">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="10dp"
+            android:text="@string/expense_date_label"
+            android:textAppearance="@style/TextAppearance.App.ButtonText" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExpenseDate"
+            style="@style/ByVenture.Button.PickerField"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp" />
+
+        <TextView
+            android:id="@+id/tvExpenseDateError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingStart="10dp"
+            android:textAppearance="@style/TextAppearance.App.SmallText"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- СЕКЦИЯ: Категории (RecyclerView в карточке) -->
@@ -133,6 +168,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
+            android:id="@+id/tvCategoryHelper"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"

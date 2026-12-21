@@ -24,14 +24,14 @@
             android:paddingTop="8dp"
             android:paddingBottom="24dp">
 
-            <!-- Круговая диаграмма -->
-            <ImageView
+            <!-- Круговая диаграмма расходов по категориям -->
+            <com.byventure.app.ui.trip.budget.BudgetPieChartView
                 android:id="@+id/ivBudgetChart"
                 android:layout_width="200dp"
                 android:layout_height="200dp"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginBottom="16dp"
-                android:src="@drawable/ic_launcher_foreground" />
+                android:contentDescription="@string/budget_chart_description" />
 
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/toggleGroupBudget"
@@ -91,6 +91,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
@@ -114,6 +115,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
@@ -137,6 +139,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 

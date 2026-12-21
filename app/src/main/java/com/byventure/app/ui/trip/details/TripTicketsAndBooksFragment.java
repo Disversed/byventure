@@ -37,12 +37,12 @@ public class TripTicketsAndBooksFragment extends Fragment {
         TripRowAdapter adapter = new TripRowAdapter(new TripRowAdapter.Listener() {
             @Override
             public void onAddClick(LocalDate date) {
-                showSheet(TripEntryBottomSheet.forNewEntry(date));
+                showSheet(TripEntryBottomSheet.forNewCurrentEntry(date));
             }
 
             @Override
             public void onEntryClick(TripEntry entry) {
-                showSheet(TripEntryBottomSheet.forEditing(entry));
+                showSheet(TripEntryBottomSheet.forEditingCurrent(entry));
             }
         });
         binding.rvEntries.setAdapter(adapter);

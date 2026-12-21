@@ -24,18 +24,39 @@
             android:paddingTop="16dp"
             android:paddingBottom="24dp">
 
-            <!-- Секция 1: Бюджет за сегодня -->
+            <!-- Название текущей поездки и даты -->
+            <TextView
+                android:id="@+id/tvTripTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:textAppearance="@style/TextAppearance.App.H2"
+                tools:text="Зимний Минск" />
+
+            <TextView
+                android:id="@+id/tvTripDates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:textAppearance="@style/TextAppearance.App.SmallText"
+                tools:text="11.12.2026 – 18.12.2026" />
+
+            <!-- Секция 1: Бюджет поездки -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:text="Бюджет за сегодня"
+                android:text="@string/budget_title"
                 android:textAppearance="@style/TextAppearance.App.H2"/>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardBudget"
                 style="@style/ByVenture.CardView"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -63,6 +84,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
@@ -86,6 +108,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
@@ -109,6 +132,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.App.H3"
+                            android:text="@string/money_placeholder"
                             tools:text="-- Br" />
                     </LinearLayout>
 
@@ -125,9 +149,13 @@
                 android:textAppearance="@style/TextAppearance.App.H2" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardRoute"
                 style="@style/ByVenture.CardView"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
 
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
@@ -213,10 +241,15 @@
 
             <!-- Секция 3: Билеты (Динамический список через RecyclerView) -->
             <TextView
+                android:id="@+id/tvTicketsHeader"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingVertical="4dp"
                 android:text="Билеты"
                 android:textAppearance="@style/TextAppearance.App.H2" />
 

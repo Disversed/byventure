@@ -4,59 +4,94 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.byventure.app.R;
+import com.byventure.app.data.remote.ApiCallback;
+import com.byventure.app.data.remote.ApiError;
 import com.byventure.app.databinding.SheetTripEventBinding;
+import com.byventure.app.ui.trip.model.TripEvent;
+import com.byventure.app.ui.trip.model.TripViewModel;
 import com.byventure.app.ui.trip.new_trip.NewTripViewModel;
 import com.byventure.app.ui.trip.new_trip.common.FieldUi;
 import com.byventure.app.ui.trip.new_trip.common.FormBottomSheet;
 import com.byventure.app.ui.trip.new_trip.common.TripFormats;
-import com.byventure.app.ui.trip.model.TripEvent;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-/** Попап добавления и редактирования события. */
+/**
+ * Попап добавления и редактирования события.
+ *
+ * Используется в двух сценариях:
+ *  - создание нового маршрута (NewTripViewModel, изменения локальные до "Сохранить").
+ *  - текущее путешествие (TripViewModel, каждое действие сразу уходит на сервер:
+ *    POST/PUT/DELETE /api/v1/travels/{travelId}/events).
+ */
 public class TripEventBottomSheet extends FormBottomSheet {
 
     public static final String TAG = "TripEventBottomSheet";
     private static final String ARG_DATE = "date";
     private static final String ARG_EVENT_ID = "event_id";
+    private static final String ARG_CURRENT_TRIP = "current_trip";
     private static final String STATE_TIME = "time_minutes";
 
     public static TripEventBottomSheet forNewEvent(LocalDate date) {
+        return create(date, null, false);
+    }
+
+    public static TripEventBottomSheet forEditing(TripEvent event) {
+        return create(event.getDate(), event.getId(), false);
+    }
+
+    public static TripEventBottomSheet forNewCurrentEvent(LocalDate date) {
+        return create(date, null, true);
+    }
+
+    public static TripEventBottomSheet forEditingCurrent(TripEvent event) {
+        return create(event.getDate(), event.getId(), true);
+    }
+
+    private static TripEventBottomSheet create(LocalDate date,
+                                               @Nullable String eventId,
+                                               boolean currentTrip) {
         TripEventBottomSheet f = new TripEventBottomSheet();
         Bundle args = new Bundle();
         args.putLong(ARG_DATE, date.toEpochDay());
+        if (eventId != null) args.putString(ARG_EVENT_ID, eventId);
+        args.putBoolean(ARG_CURRENT_TRIP, currentTrip);
         f.setArguments(args);
         return f;
     }
 
-    public static TripEventBottomSheet forEditing(TripEvent event) {
-        TripEventBottomSheet f = forNewEvent(event.getDate());
-        f.getArguments().putString(ARG_EVENT_ID, event.getId());
-        return f;
-    }
-
     private SheetTripEventBinding b;
-    private NewTripViewModel vm;
+    private NewTripViewModel newTripVm;
+    private TripViewModel tripVm;
+    private boolean currentTrip;
     private LocalDate date;
     @Nullable private String eventId;
     @Nullable private TripEvent existing;
     @Nullable private LocalTime time;
+    private boolean busy;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        vm = new ViewModelProvider(requireActivity()).get(NewTripViewModel.class);
+        currentTrip = requireArguments().getBoolean(ARG_CURRENT_TRIP, false);
+        if (currentTrip) {
+            tripVm = new ViewModelProvider(requireActivity()).get(TripViewModel.class);
+        } else {
+            newTripVm = new ViewModelProvider(requireActivity()).get(NewTripViewModel.class);
+        }
         date = LocalDate.ofEpochDay(requireArguments().getLong(ARG_DATE));
         eventId = requireArguments().getString(ARG_EVENT_ID);
-        existing = eventId == null ? null : vm.findEvent(eventId);
+        existing = eventId == null ? null
+                : currentTrip ? tripVm.findEvent(eventId) : newTripVm.findEvent(eventId);
 
         if (savedInstanceState != null) {
             int t = savedInstanceState.getInt(STATE_TIME, -1);
@@ -92,7 +127,9 @@ public class TripEventBottomSheet extends FormBottomSheet {
         b.tvTitle.setText(editing ? R.string.entry_title_edit : R.string.entry_title_add);
         b.btnAdd.setVisibility(editing ? View.GONE : View.VISIBLE);
         b.groupEdit.setVisibility(editing ? View.VISIBLE : View.GONE);
-        b.btnClose.setOnClickListener(v -> dismiss());
+        b.btnClose.setOnClickListener(v -> {
+            if (!busy) dismiss();
+        });
 
         if (savedInstanceState == null && existing != null) {
             b.etTitle.setText(existing.getTitle());
@@ -110,12 +147,52 @@ public class TripEventBottomSheet extends FormBottomSheet {
         }, () -> validateTime(true)));
 
         b.btnAdd.setOnClickListener(v -> {
-            vm.addEvent(buildEvent(null));
-            dismiss();
+            if (busy) return;
+            TripEvent event = buildEvent(null);
+            if (!currentTrip) {
+                newTripVm.addEvent(event);
+                dismiss();
+                return;
+            }
+            setBusy(true);
+            tripVm.addEvent(event, new ApiCallback<TripEvent>() {
+                @Override
+                public void onSuccess(TripEvent data) {
+                    if (b == null) return;
+                    dismiss();
+                }
+
+                @Override
+                public void onError(ApiError error) {
+                    if (b == null) return;
+                    setBusy(false);
+                    showError(error);
+                }
+            });
         });
         b.btnSave.setOnClickListener(v -> {
-            vm.updateEvent(buildEvent(eventId));
-            dismiss();
+            if (busy) return;
+            TripEvent event = buildEvent(eventId);
+            if (!currentTrip) {
+                newTripVm.updateEvent(event);
+                dismiss();
+                return;
+            }
+            setBusy(true);
+            tripVm.updateEvent(event, new ApiCallback<TripEvent>() {
+                @Override
+                public void onSuccess(TripEvent data) {
+                    if (b == null) return;
+                    dismiss();
+                }
+
+                @Override
+                public void onError(ApiError error) {
+                    if (b == null) return;
+                    setBusy(false);
+                    showError(error);
+                }
+            });
         });
         b.btnDelete.setOnClickListener(v -> confirmDelete());
 
@@ -128,15 +205,54 @@ public class TripEventBottomSheet extends FormBottomSheet {
     }
 
     private void confirmDelete() {
+        if (busy) return;
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.delete_title)
                 .setMessage(R.string.delete_message)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.action_delete, (d, w) -> {
-                    vm.removeEvent(eventId);
-                    dismiss();
+                    if (!currentTrip) {
+                        newTripVm.removeEvent(eventId);
+                        dismiss();
+                        return;
+                    }
+                    setBusy(true);
+                    tripVm.removeEvent(eventId, new ApiCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void data) {
+                            if (b == null) return;
+                            dismiss();
+                        }
+
+                        @Override
+                        public void onError(ApiError error) {
+                            if (b == null) return;
+                            setBusy(false);
+                            showError(error);
+                        }
+                    });
                 })
                 .show();
+    }
+
+    private void setBusy(boolean value) {
+        busy = value;
+        if (b != null) b.btnClose.setEnabled(!value);
+        updateButton();
+    }
+
+    private void showError(ApiError error) {
+        String message;
+        if (error.isNetworkError()) {
+            message = getString(R.string.auth_error_network);
+        } else if (!error.getFieldErrors().isEmpty()) {
+            message = error.getFieldErrors().values().iterator().next();
+        } else {
+            message = error.getMessage().isEmpty()
+                    ? getString(R.string.auth_error_server)
+                    : error.getMessage();
+        }
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
     }
 
     private void renderTime() {
@@ -174,9 +290,10 @@ public class TripEventBottomSheet extends FormBottomSheet {
 
     private void updateButton() {
         // '&' намеренно: все валидаторы должны отработать
-        boolean ok = validateTitle(false) & validateAddress(false) & validateTime(false);
+        boolean ok = validateTitle(false) & validateAddress(false) & validateTime(false) & !busy;
         b.btnAdd.setEnabled(ok);
         b.btnSave.setEnabled(ok);
+        b.btnDelete.setEnabled(!busy);
     }
 
     @Override

@@ -12,6 +12,7 @@ import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializer;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -138,6 +139,14 @@ public final class ApiClient {
                 .registerTypeAdapter(LocalTime.class,
                         (JsonDeserializer<LocalTime>) (json, type, context) ->
                                 LocalTime.parse(json.getAsString(), DateTimeFormatter.ISO_LOCAL_TIME))
+                // Instant приходит с сервера в UTC (createdAt/updatedAt): "2026-12-15T22:32:57.267358Z".
+                // Без явного адаптера Gson пытается разбирать внутренние поля java.time.Instant и падает.
+                .registerTypeAdapter(Instant.class,
+                        (JsonSerializer<Instant>) (src, type, context) ->
+                                new JsonPrimitive(src.toString()))
+                .registerTypeAdapter(Instant.class,
+                        (JsonDeserializer<Instant>) (json, type, context) ->
+                                Instant.parse(json.getAsString()))
                 .create();
     }
 }

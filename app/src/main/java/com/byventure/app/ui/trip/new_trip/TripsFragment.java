@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,9 +13,20 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.byventure.app.R;
+import com.byventure.app.data.remote.ApiError;
+import com.byventure.app.data.remote.dto.response.TravelResponse;
 import com.byventure.app.databinding.FragmentTripsBinding;
+import com.byventure.app.ui.trip.model.TripViewModel;
 import com.byventure.app.ui.trip.new_trip.dates.NewTripDatesBottomSheet;
 
+/**
+ * Вкладка "Маршруты".
+ *
+ * При открытии проверяет, есть ли у пользователя текущая поездка
+ * (GET /api/v1/travels/current):
+ *  - если поездка есть, открывает MainFragment (экран текущего путешествия)
+ *  - если 404 TRAVEL_NOT_FOUND, показывает создание нового маршрута.
+ */
 public class TripsFragment extends Fragment {
 
     private FragmentTripsBinding binding;
@@ -29,11 +41,14 @@ public class TripsFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        NewTripViewModel vm = new ViewModelProvider(requireActivity()).get(NewTripViewModel.class);
+        NewTripViewModel newTripViewModel =
+                new ViewModelProvider(requireActivity()).get(NewTripViewModel.class);
+        TripViewModel tripViewModel =
+                new ViewModelProvider(requireActivity()).get(TripViewModel.class);
 
         binding.btnCreate.setOnClickListener(v -> {
             if (getChildFragmentManager().findFragmentByTag(NewTripDatesBottomSheet.TAG) != null) return;
-            vm.reset();
+            newTripViewModel.reset();
             new NewTripDatesBottomSheet().show(getChildFragmentManager(), NewTripDatesBottomSheet.TAG);
         });
 
@@ -43,25 +58,38 @@ public class TripsFragment extends Fragment {
                 (key, bundle) -> NavHostFragment.findNavController(this)
                         .navigate(R.id.action_trips_to_budget));
 
-        // =====================================================================
-        // ТОЧКА ИНТЕГРАЦИИ ДЛЯ РАЗРАБОТЧИКА «ТЕКУЩЕЕ ПУТЕШЕСТВИЕ»
-        // =====================================================================
-        // Сейчас вкладка «Маршруты» всегда показывает этот экран (создание).
-        // Когда MainFragment будет уметь отображать поездку, раскомментируйте
-        // код ниже: если у пользователя есть текущая поездка, сразу открывается
-        // mainFragment, иначе остаётся кнопка «Создать маршрут».
-        //
-        // vm.getCurrentTravelResult().observe(getViewLifecycleOwner(), result -> {
-        //     if (result == null || !result.isSuccess() || result.getData() == null) return;
-        //     NavHostFragment.findNavController(this).navigate(R.id.action_trips_to_main);
-        // });
-        // vm.loadCurrentTravel();
-        //
-        // После завершения поездки сервер перестанет возвращать её в
-        // GET /api/v1/travels/current (404 TRAVEL_NOT_FOUND), и этот экран
-        // снова покажет создание нового маршрута. Данные для MainFragment
-        // приходят в result.getData() (TravelResponse).
-        // =====================================================================
+        // ---- Определяем, что показать: текущую поездку или создание новой ----
+        // Пока идёт проверка, кнопку создания блокируем, чтобы не начать мастер
+        // одновременно с переходом на уже существующую поездку.
+        tripViewModel.getLoading().observe(getViewLifecycleOwner(), loading -> {
+            boolean busy = Boolean.TRUE.equals(loading);
+            binding.btnCreate.setEnabled(!busy);
+        });
+
+        tripViewModel.getTravel().observe(getViewLifecycleOwner(), this::openCurrentTripIfPresent);
+
+        tripViewModel.getLoadError().observe(getViewLifecycleOwner(), error -> {
+            if (error == null || TripViewModel.isTravelNotFound(error)) return;
+            showLoadError(error);
+        });
+
+        tripViewModel.loadCurrentTrip();
+    }
+
+    private void openCurrentTripIfPresent(@Nullable TravelResponse travel) {
+        if (travel == null || binding == null) return;
+        if (NavHostFragment.findNavController(this).getCurrentDestination() == null) return;
+        NavHostFragment.findNavController(this).navigate(R.id.action_trips_to_main);
+    }
+
+    private void showLoadError(ApiError error) {
+        if (binding == null) return;
+        String message = error.isNetworkError()
+                ? getString(R.string.auth_error_network)
+                : error.getMessage().isEmpty()
+                ? getString(R.string.auth_error_server)
+                : error.getMessage();
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
     }
 
     @Override
