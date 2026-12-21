@@ -44,7 +44,6 @@ public class ProfileFragment extends Fragment {
     private TextView tvArchiveEmpty;
 
     private boolean archiveLoading = false;
-    private boolean archiveLoaded = false;
 
     private final DateTimeFormatter dateFormatter =
             DateTimeFormatter.ofPattern("d MMMM yyyy", new Locale("ru"));
@@ -90,7 +89,6 @@ public class ProfileFragment extends Fragment {
 
 
         archivedTripsContainer = pageArchive.findViewById(R.id.archivedTripsContainer);
-
         tvArchiveEmpty = pageArchive.findViewById(R.id.tvArchiveEmpty);
 
         // Обрабатываем нажатия на вкладки
@@ -126,6 +124,11 @@ public class ProfileFragment extends Fragment {
         );
     }
 
+
+
+
+
+
     // Показываем нужную страницу
     private void showSelectedTab(Integer tab) {
 
@@ -153,6 +156,9 @@ public class ProfileFragment extends Fragment {
                 if (profileTabs.getCheckedButtonId() != R.id.btnArchive) {
                     profileTabs.check(R.id.btnArchive);
                 }
+
+                loadArchivedTrpis();
+
                 break;
 
             case ProfileViewModel.TAB_FAVOURITES:
@@ -164,4 +170,137 @@ public class ProfileFragment extends Fragment {
                 break;
         }
     }
+
+
+    private void loadArchivedTrpis(){
+        if (archiveLoading){
+            return;
+        }
+
+        archiveLoading = true;
+
+        tvArchiveEmpty.setVisibility(View.VISIBLE);
+        tvArchiveEmpty.setText("Загрузка архива...");
+        archivedTripsContainer.removeAllViews();
+
+        // Получаем ID авторизованного пользователя.
+        SessionManager sessionManager =
+                ApiClient.get(requireContext()).sessionManager();
+
+        UserResponse user = sessionManager.getUser();
+
+        if (user == null || user.getId() == null) {
+
+            archiveLoading = false;
+
+            tvArchiveEmpty.setText(
+                    "Не удалось определить пользователя"
+            );
+
+            return;
+        }
+
+        // Запускаем автоматическую архивацию.
+        tripRepository.loadArchivedTravels(
+                user.getId(),
+                new ApiCallback<List<TravelListItemResponse>>() {
+
+                    @Override
+                    public void onSuccess(
+                            List<TravelListItemResponse> travels
+                    ) {
+
+                        if (!isAdded()) {
+                            return;
+                        }
+
+                        archiveLoading = false;
+
+                        displayArchivedTrips(travels);
+                    }
+
+                    @Override
+                    public void onError(ApiError error) {
+
+                        if (!isAdded()) {
+                            return;
+                        }
+
+                        archiveLoading = false;
+
+                        String message = error.getMessage();
+
+                        if (message == null || message.isEmpty()) {
+                            message = "Не удалось загрузить архив";
+                        }
+
+                        tvArchiveEmpty.setVisibility(View.VISIBLE);
+                        tvArchiveEmpty.setText(message);
+                    }
+                }
+        );
+    }
+
+    /**
+     * Отображает полученные путешествия.
+     */
+    private void displayArchivedTrips(
+            List<TravelListItemResponse> travels
+    ) {
+
+        archivedTripsContainer.removeAllViews();
+
+        if (travels == null || travels.isEmpty()) {
+
+            tvArchiveEmpty.setVisibility(View.VISIBLE);
+            tvArchiveEmpty.setText("В архиве пока нет путешествий");
+
+            return;
+        }
+
+        tvArchiveEmpty.setVisibility(View.GONE);
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+
+        for (TravelListItemResponse travel : travels) {
+
+            View item = inflater.inflate(
+                    R.layout.item_profile_trip,
+                    archivedTripsContainer,
+                    false
+            );
+
+            TextView tvTitle = item.findViewById(R.id.tvTripTitle);
+            TextView tvDates = item.findViewById(R.id.tvTripDates);
+            TextView tvDuration = item.findViewById(R.id.tvTripDuration);
+            TextView tvVisited = item.findViewById(R.id.tvVisitedPlaces);
+
+            tvTitle.setText(travel.getTitle());
+
+            if (travel.getStartDate() != null &&
+                    travel.getEndDate() != null) {
+
+                String dates =
+                        travel.getStartDate().format(dateFormatter)
+                                + " — "
+                                + travel.getEndDate().format(dateFormatter);
+
+                tvDates.setText(dates);
+            }
+
+            tvDuration.setText(
+                    String.valueOf(travel.getDurationDays())
+            );
+
+            // Пока сервер не передаёт количество посещённых мест
+            // в списке путешествий, скрываем этот показатель.
+            if (tvVisited.getParent() instanceof View) {
+                ((View) tvVisited.getParent()).setVisibility(View.GONE);
+            }
+
+            archivedTripsContainer.addView(item);
+        }
+    }
+
+
 }

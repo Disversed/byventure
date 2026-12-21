@@ -86,6 +86,8 @@ public final class TripRepository {
         ApiCalls.enqueue(api.getTravels(), callback);
     }
 
+
+    private static final boolean TEST_ARCHIVE_ALL_TRAVELS = true;
     public void loadArchivedTravels(Long userId,
                                     ApiCallback<List<TravelListItemResponse>> callback){
         if(userId == null){
@@ -131,6 +133,7 @@ public final class TripRepository {
                                             }
 
                                             boolean isFinished =
+                                                    TEST_ARCHIVE_ALL_TRAVELS ||
                                                     travel.getEndDate().isBefore(today);
 
                                             boolean isNotArchived =
