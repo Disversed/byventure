@@ -165,6 +165,7 @@
 
     <!-- Дмитрий цвета для карточек маршрутов -->
     <color name="trip_point">#12C000</color>
+    <color name="route_timeline">#A6A6AF</color>
     <color name="screen_background">#EEEEEE</color>
     <color name="card_background">#FFFFFF</color>
     <color name="divider">#D6D6D6</color>

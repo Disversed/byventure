@@ -108,4 +108,23 @@
     <string name="summary_saved">Маршрут успешно сохранён</string>
     <string name="summary_save_error">Не удалось сохранить маршрут: %1$s</string>
     <string name="summary_save_invalid_data">Не удалось подготовить данные маршрута</string>
+
+    <!-- Экран архивной поездки -->
+    <string name="trip_detail_publish">Опубликовать</string>
+    <string name="trip_detail_no_info">Нет информации</string>
+    <string name="trip_detail_error">Не удалось загрузить данные</string>
+    <string name="trip_detail_title_fallback">Путешествие</string>
+    <string name="trip_detail_untitled">Без названия</string>
+    <string name="trip_detail_type_booking">Бронь</string>
+    <string name="trip_detail_type_transport">Билет</string>
+    <string name="trip_detail_budget_spent">Потрачено</string>
+    <string name="trip_detail_budget_total">из %1$s</string>
+    <string name="trip_detail_category_fallback">Категория</string>
+    <string name="trip_detail_tab_route">Маршрут</string>
+    <string name="trip_detail_tab_budget">Бюджет</string>
+    <string name="trip_detail_tab_events">События</string>
+    <string name="trip_detail_tab_tickets">Билеты</string>
+    <string name="trip_detail_retry">Повторить</string>
+    <string name="category_transport">Транспорт</string>
+    <string name="cd_back">Назад</string>
 </resources>
