@@ -1,14 +1,13 @@
 package com.byventure.app.data.remote.dto.request;
 
 public final class CreateArchivedRequest {
-    private final long trevelID;
+    private final Long travelId;
 
-    public CreateArchivedRequest(Long trevelID){
-        this.trevelID = trevelID;
+    public CreateArchivedRequest(Long travelId) {
+        this.travelId = travelId;
     }
 
-    public Long getTravelID(){
-        return trevelID;
+    public Long getTravelId() {
+        return travelId;
     }
-
 }
