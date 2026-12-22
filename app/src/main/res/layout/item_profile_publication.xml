@@ -14,48 +14,61 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Заглушка фотографии -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="180dp"
             android:background="@drawable/bg_profile_image">
 
-            <View
+            <ImageView
                 android:id="@+id/viewPublicationImage"
                 android:layout_width="match_parent"
-                android:layout_height="180dp"
-                android:background="@color/profile_placeholder" />
+                android:layout_height="match_parent"
+                android:background="@color/profile_placeholder"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
 
-            <!-- Закладка -->
             <ImageButton
-                android:id="@+id/btnFavourite"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:id="@+id/btnDeletePublication"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_gravity="top|end"
                 android:layout_margin="8dp"
-                android:background="@android:color/transparent"
-                android:src="@drawable/ic_favourites"
+                android:background="@drawable/bg_photo_delete"
+                android:contentDescription="@string/publications_delete"
+                android:padding="6dp"
                 android:scaleType="fitCenter"
-                android:padding="5dp"
-                android:contentDescription="Добавить в избранное"
-                app:tint="@color/black" />
+                android:src="@drawable/ic_cross"
+                app:tint="@color/white" />
 
         </FrameLayout>
 
-        <!-- Название -->
         <TextView
             android:id="@+id/tvPublicationTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:paddingTop="9dp"
-            android:paddingBottom="11dp"
-            android:textAppearance="@style/TextAppearance.App.SmallText"
-            android:textColor="@color/black"
             android:maxLines="2"
             android:ellipsize="end"
+            android:paddingStart="10dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="6dp"
+            android:textAppearance="@style/TextAppearance.App.SmallText"
+            android:textColor="@color/black"
             android:text="Название публикации" />
+
+        <TextView
+            android:id="@+id/tvPublicationDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/rubik_family"
+            android:maxLines="4"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="11dp"
+            android:textColor="@color/secondary_text"
+            android:textSize="13sp"
+            android:visibility="gone" />
 
     </LinearLayout>
 

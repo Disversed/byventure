@@ -44,7 +44,8 @@ public class MainActivity extends AppCompatActivity {
     private final Set<Integer> hideBarsOn = new HashSet<>(Arrays.asList(
             R.id.authFragment,
             R.id.registerFragment,
-            R.id.passwordFragment
+            R.id.passwordFragment,
+            R.id.publishTravelFragment
     ));
 
     // Экраны, где скрыто только нижнее меню
@@ -54,7 +55,9 @@ public class MainActivity extends AppCompatActivity {
             R.id.tripDetailFragment,
             R.id.categoryExpensesFragment,
             R.id.newTripEventsFragment,
-            R.id.newTripSummaryFragment
+            R.id.newTripSummaryFragment,
+            R.id.publicationDetailFragment,
+            R.id.archiveTripDetailFragment
     ));
 
     @Override
