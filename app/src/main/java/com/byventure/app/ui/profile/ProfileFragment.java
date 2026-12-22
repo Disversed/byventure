@@ -130,7 +130,6 @@ public class ProfileFragment extends Fragment {
     ) {
         super.onViewCreated(view, savedInstanceState);
 
-        // Получаем ViewModel
         viewModel = new ViewModelProvider(this)
                 .get(ProfileViewModel.class);
 
@@ -749,12 +748,11 @@ public class ProfileFragment extends Fragment {
         tvArchiveEmpty.setText(R.string.archive_loading);
         archivedTripsContainer.removeAllViews();
 
-        // Получаем ID авторизованного пользователя.
-        SessionManager sessionManager =
-                ApiClient.get(requireContext()).sessionManager();
+
+        SessionManager sessionManager = ApiClient.get(requireContext()).sessionManager();
 
         UserResponse user = sessionManager.getUser();
-
+//тык
         if (user == null || user.getId() == null) {
 
             archiveLoading = false;
@@ -763,7 +761,6 @@ public class ProfileFragment extends Fragment {
 
             return;
         }
-
         // Запускаем автоматическую архивацию.
         archiveRepository.loadArchivedTravels(
                 user.getId(),
