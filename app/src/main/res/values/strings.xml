@@ -135,4 +135,60 @@
     <string name="route_empty_time">—</string>
     <string name="money_placeholder">— Br</string>
     <string name="trip_not_loaded">Поездка ещё не загружена</string>
+
+    <!-- Лента и профиль -->
+    <string name="profile_untitled">Без названия</string>
+    <string name="profile_trip_fallback">Путешествие</string>
+    <string name="action_retry">Повторить</string>
+
+    <string name="feed_empty">Нет доступных путешествий</string>
+    <string name="feed_loading">Загрузка ленты…</string>
+    <string name="feed_error">Не удалось загрузить ленту</string>
+    <string name="feed_favourite_add">Добавить в избранное</string>
+    <string name="feed_favourite_remove">Удалить из избранного</string>
+    <string name="feed_favourite_error">Не удалось обновить избранное</string>
+
+    <string name="favourites_empty">Здесь пока ничего нет</string>
+    <string name="favourites_loading">Загрузка избранного…</string>
+    <string name="favourites_error">Не удалось загрузить избранное</string>
+    <string name="favourites_user_error">Не удалось определить пользователя</string>
+
+    <string name="archive_loading">Загрузка архива…</string>
+    <string name="archive_empty">В архиве пока нет путешествий</string>
+    <string name="archive_error">Не удалось загрузить архив</string>
+
+    <string name="publication_screen_title">Публикация</string>
+    <string name="publication_trip_title_label">Название поездки</string>
+    <string name="publication_caption_label">Подпись публикации</string>
+    <string name="publication_caption_hint">Подпись</string>
+    <string name="publication_finish">Завершить публикацию</string>
+    <string name="publication_finishing">Публикация…</string>
+    <string name="publication_add_photo">Добавить фото</string>
+    <string name="publication_remove_photo">Удалить фотографию</string>
+    <string name="publication_title_required">Введите название поездки</string>
+    <string name="publication_title_too_long">Название не должно превышать 120 символов</string>
+    <string name="publication_caption_too_long">Подпись не должна превышать 255 символов</string>
+    <string name="publication_travel_error">Не удалось определить путешествие</string>
+    <string name="publication_success">Публикация создана</string>
+    <string name="publication_error">Не удалось опубликовать путешествие</string>
+    <string name="publication_photo_limit">Можно добавить не более 20 фотографий</string>
+
+    <string name="publications_loading">Загрузка публикаций…</string>
+    <string name="publications_empty">У вас пока нет публикаций</string>
+    <string name="publications_error">Не удалось загрузить публикации</string>
+    <string name="publications_delete">Удалить публикацию</string>
+    <string name="publications_deleted">Публикация удалена</string>
+    <string name="publications_delete_error">Не удалось удалить публикацию</string>
+
+    <!-- Экран публикации и архивной поездки -->
+    <string name="publication_detail_title">Публикация</string>
+    <string name="archive_detail_title">Архивная поездка</string>
+    <string name="publication_trip_publish">Опубликовать</string>
+    <string name="publication_description_empty">Описание отсутствует</string>
+    <string name="publication_detail_events">События</string>
+    <string name="publication_detail_tickets">Билеты и брони</string>
+    <string name="publication_detail_no_events">Событий нет</string>
+    <string name="publication_detail_no_tickets">Билетов и броней нет</string>
+    <string name="publication_detail_load_error">Не удалось загрузить данные поездки</string>
+    <string name="publication_detail_duration">Дней путешествия: %1$d</string>
 </resources>

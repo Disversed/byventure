@@ -48,12 +48,42 @@
         android:id="@+id/feedFragment"
         android:name="com.byventure.app.ui.feed.FeedFragment"
         android:label="Лента"
-        tools:layout="@layout/fragment_feed" />
+        tools:layout="@layout/fragment_feed">
+        <action
+            android:id="@+id/action_feedFragment_to_publicationDetailFragment"
+            app:destination="@id/publicationDetailFragment" />
+    </fragment>
     <fragment
         android:id="@+id/profileFragment"
         android:name="com.byventure.app.ui.profile.ProfileFragment"
         android:label="Профиль"
-        tools:layout="@layout/fragment_profile" />
+        tools:layout="@layout/fragment_profile">
+        <action
+            android:id="@+id/action_profileFragment_to_publicationDetailFragment"
+            app:destination="@id/publicationDetailFragment" />
+        <action
+            android:id="@+id/action_profileFragment_to_archiveTripDetailFragment"
+            app:destination="@id/archiveTripDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/publicationDetailFragment"
+        android:name="com.byventure.app.ui.publication.PublicationDetailFragment"
+        android:label="@string/publication_detail_title" />
+
+    <fragment
+        android:id="@+id/archiveTripDetailFragment"
+        android:name="com.byventure.app.ui.publication.ArchiveTripDetailFragment"
+        android:label="@string/archive_detail_title">
+        <action
+            android:id="@+id/action_archiveTripDetailFragment_to_publishTravelFragment"
+            app:destination="@id/publishTravelFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/publishTravelFragment"
+        android:name="com.byventure.app.ui.publication.PublishTravelFragment"
+        android:label="@string/publication_screen_title" />
 
     <fragment
         android:id="@+id/authFragment"
