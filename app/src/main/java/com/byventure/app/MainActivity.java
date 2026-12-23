@@ -57,7 +57,8 @@ public class MainActivity extends AppCompatActivity {
             R.id.newTripEventsFragment,
             R.id.newTripSummaryFragment,
             R.id.publicationDetailFragment,
-            R.id.archiveTripDetailFragment
+            R.id.archiveTripDetailFragment,
+            R.id.settingsFragment
     ));
 
     @Override
@@ -102,6 +103,14 @@ public class MainActivity extends AppCompatActivity {
         MaterialToolbar toolbar = binding.topBar.getRoot();
         // стрелка «назад» работает как системная кнопка
         toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_right_icon) {
+                navController.navigate(R.id.settingsFragment);
+                return true;
+            }
+            return false;
+        });
 
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             int id = destination.getId();

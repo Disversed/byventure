@@ -4,7 +4,6 @@ import androidx.annotation.Nullable;
 
 /**
  * Проверка полей публикации без языковых ограничений:
- * кириллица, пробелы, знаки препинания и переносы строк допустимы.
  */
 public final class PublicationInputValidator {
 
@@ -44,7 +43,6 @@ public final class PublicationInputValidator {
         return rawTitle == null ? "" : rawTitle.trim();
     }
 
-    /** Не обрезает пробелы и переносы строк, чтобы подпись сохранилась как введена. */
     @Nullable
     public static String normalizeDescription(@Nullable String rawCaption) {
         if (rawCaption == null || rawCaption.trim().isEmpty()) {

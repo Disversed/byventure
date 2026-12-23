@@ -8,7 +8,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.byventure.app.R;
@@ -16,11 +15,8 @@ import com.byventure.app.data.remote.dto.response.PublicationResponse;
 import com.byventure.app.ui.common.RemoteImageLoader;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
-/** Карточки собственных публикаций во вкладке «Публикации» профиля. */
 public final class ProfilePublicationAdapter
         extends RecyclerView.Adapter<ProfilePublicationAdapter.PublicationViewHolder> {
 
@@ -33,7 +29,6 @@ public final class ProfilePublicationAdapter
     }
 
     private final List<PublicationResponse> items = new ArrayList<>();
-    private final Set<Long> deletingIds = new HashSet<>();
     private final OnPublicationClickListener clickListener;
     private final OnPublicationDeleteListener deleteListener;
 
@@ -43,30 +38,10 @@ public final class ProfilePublicationAdapter
         this.deleteListener = deleteListener;
     }
 
-    /** Заменяет список собственных публикаций в адаптере. */
-    public void setItems(@Nullable List<PublicationResponse> publications) {
+    public void setItems(List<PublicationResponse> publications) {
         items.clear();
-        if (publications != null) {
-            items.addAll(publications);
-        }
+        items.addAll(publications);
         notifyDataSetChanged();
-    }
-
-    /** Включает/выключает блокировку кнопки удаления, пока идёт запрос к серверу. */
-    public void setDeleting(long publicationId, boolean deleting) {
-        if (deleting) {
-            deletingIds.add(publicationId);
-        } else {
-            deletingIds.remove(publicationId);
-        }
-        for (int i = 0; i < items.size(); i++) {
-            PublicationResponse publication = items.get(i);
-            if (publication != null && publication.getId() != null
-                    && publication.getId() == publicationId) {
-                notifyItemChanged(i);
-                break;
-            }
-        }
     }
 
     @NonNull
@@ -81,46 +56,17 @@ public final class ProfilePublicationAdapter
     public void onBindViewHolder(@NonNull PublicationViewHolder holder, int position) {
         PublicationResponse publication = items.get(position);
 
-        String title = publication.getTitle();
-        if (title == null || title.trim().isEmpty()) {
-            title = holder.itemView.getContext().getString(R.string.profile_untitled);
-        } else {
-            title = title.trim();
-        }
-        holder.title.setText(title);
-
-        String description = publication.getDescription();
-        if (description != null && !description.trim().isEmpty()) {
-            holder.description.setText(description);
-            holder.description.setVisibility(View.VISIBLE);
-        } else {
-            holder.description.setText("");
-            holder.description.setVisibility(View.GONE);
-        }
-
+        holder.title.setText(publication.getTitle());
+        holder.description.setText(publication.getDescription());
+        holder.description.setVisibility(
+                publication.getDescription() == null || publication.getDescription().isEmpty()
+                        ? View.GONE
+                        : View.VISIBLE
+        );
         RemoteImageLoader.bind(holder.image, resolvePhotoUrl(publication));
 
-        Long publicationId = publication.getId();
-        boolean deleting = publicationId != null && deletingIds.contains(publicationId);
-        holder.delete.setEnabled(publicationId != null && publicationId > 0 && !deleting);
-        holder.delete.setAlpha(deleting ? 0.4f : 1f);
-
-        holder.itemView.setOnClickListener(v -> {
-            if (clickListener != null && publication.getTravelId() != null
-                    && publication.getTravelId() > 0) {
-                clickListener.onPublicationClick(publication);
-            }
-        });
-
-        holder.delete.setOnClickListener(v -> {
-            if (deleteListener == null || publicationId == null || publicationId <= 0) {
-                return;
-            }
-            if (deletingIds.contains(publicationId)) {
-                return;
-            }
-            deleteListener.onPublicationDelete(publication);
-        });
+        holder.itemView.setOnClickListener(v -> clickListener.onPublicationClick(publication));
+        holder.delete.setOnClickListener(v -> deleteListener.onPublicationDelete(publication));
     }
 
     @Override
@@ -128,19 +74,12 @@ public final class ProfilePublicationAdapter
         return items.size();
     }
 
-    /** Возвращает URL обложки или первого фото публикации, если он задан. */
-    @Nullable
     private String resolvePhotoUrl(PublicationResponse publication) {
-        if (publication.getCoverPhotoUrl() != null
-                && !publication.getCoverPhotoUrl().trim().isEmpty()) {
-            return publication.getCoverPhotoUrl().trim();
+        if (publication.getCoverPhotoUrl() != null && !publication.getCoverPhotoUrl().isEmpty()) {
+            return publication.getCoverPhotoUrl();
         }
-        if (publication.getPhotos() != null) {
-            for (String photo : publication.getPhotos()) {
-                if (photo != null && !photo.trim().isEmpty()) {
-                    return photo.trim();
-                }
-            }
+        if (publication.getPhotos() != null && !publication.getPhotos().isEmpty()) {
+            return publication.getPhotos().get(0);
         }
         return null;
     }

@@ -25,6 +25,7 @@ public final class SessionManager {
     private static final String KEY_TOKEN = "token";
     private static final String KEY_USER_ID = "user_id";
     private static final String KEY_USERNAME = "username";
+    private static final String KEY_DISPLAY_NAME = "display_name";
     private static final String KEY_CONTACT = "contact";
     private static final String KEY_AVATAR_URL = "avatar_url";
 
@@ -57,30 +58,38 @@ public final class SessionManager {
         if (user != null) {
             if (user.getId() != null) editor.putLong(KEY_USER_ID, user.getId());
             if (user.getUsername() != null) editor.putString(KEY_USERNAME, user.getUsername());
+            if (user.getDisplayName() != null) editor.putString(KEY_DISPLAY_NAME, user.getDisplayName());
             if (user.getContact() != null) editor.putString(KEY_CONTACT, user.getContact());
             if (user.getAvatarUrl() != null) editor.putString(KEY_AVATAR_URL, user.getAvatarUrl());
         }
         editor.apply();
     }
 
-    /** Сохранённый пользователь (может понадобиться экрану профиля). */
     @Nullable
     public UserResponse getUser() {
         if (!hasToken()) return null;
         Long id = prefs.contains(KEY_USER_ID) ? prefs.getLong(KEY_USER_ID, 0L) : null;
+        String username = prefs.getString(KEY_USERNAME, null);
         return new UserResponse(
                 id,
-                prefs.getString(KEY_USERNAME, null),
+                username,
+                prefs.getString(KEY_DISPLAY_NAME, username),
                 prefs.getString(KEY_CONTACT, null),
                 prefs.getString(KEY_AVATAR_URL, null)
         );
+    }
+
+    public void updateProfile(String displayName, @Nullable String avatarUrl) {
+        prefs.edit()
+                .putString(KEY_DISPLAY_NAME, displayName)
+                .putString(KEY_AVATAR_URL, avatarUrl == null ? "" : avatarUrl)
+                .apply();
     }
 
     public void clear() {
         prefs.edit().clear().apply();
     }
 
-    /** Событие «сессия больше не действительна» для MainActivity. */
     public LiveData<Boolean> getUnauthorizedEvent() {
         return unauthorizedEvent;
     }

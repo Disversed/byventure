@@ -67,6 +67,11 @@
     </fragment>
 
     <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.byventure.app.ui.profile.SettingsFragment"
+        android:label="@string/settings_title" />
+
+    <fragment
         android:id="@+id/publicationDetailFragment"
         android:name="com.byventure.app.ui.publication.PublicationDetailFragment"
         android:label="@string/publication_detail_title" />

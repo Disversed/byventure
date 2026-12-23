@@ -24,6 +24,7 @@ import com.byventure.app.data.remote.ApiError;
 import com.byventure.app.data.remote.dto.request.CreatePublicationRequest;
 import com.byventure.app.data.remote.dto.response.PublicationResponse;
 import com.byventure.app.data.repository.FeedRepository;
+import com.byventure.app.data.repository.ImageUploadRepository;
 import com.byventure.app.databinding.FragmentPublishTravelBinding;
 import com.byventure.app.ui.feed.FeedItems;
 import com.byventure.app.ui.profile.ProfileFragment;
@@ -39,12 +40,14 @@ public class PublishTravelFragment extends Fragment {
 
     private FragmentPublishTravelBinding binding;
     private FeedRepository feedRepository;
+    private ImageUploadRepository imageUploadRepository;
     private PublishPhotoAdapter photoAdapter;
     private ActivityResultLauncher<String> pickPhotosLauncher;
     @Nullable
     private OnBackPressedCallback submittingBackCallback;
 
     private final ArrayList<Uri> selectedPhotos = new ArrayList<>();
+    private final List<String> uploadedPhotoUrls = new ArrayList<>();
     private long travelId = -1L;
     @Nullable
     private String initialTitle;
@@ -84,6 +87,7 @@ public class PublishTravelFragment extends Fragment {
         initialTitle = args == null ? null : args.getString(PublicationExtras.ARG_TITLE);
 
         feedRepository = new FeedRepository(requireContext());
+        imageUploadRepository = new ImageUploadRepository(requireContext());
 
         if (binding.etPublicationTitle.getText() == null
                 || binding.etPublicationTitle.getText().length() == 0) {
@@ -109,6 +113,7 @@ public class PublishTravelFragment extends Fragment {
                 if (submitting || photoAdapter == null) {
                     return;
                 }
+                uploadedPhotoUrls.clear();
                 photoAdapter.removePhoto(position);
             }
         });
@@ -145,6 +150,7 @@ public class PublishTravelFragment extends Fragment {
                 accepted.add(uri);
             }
         }
+        uploadedPhotoUrls.clear();
         photoAdapter.addPhotos(accepted);
         if (accepted.size() < uris.size()) {
             Toast.makeText(requireContext(), R.string.publication_photo_limit,
@@ -197,17 +203,47 @@ public class PublishTravelFragment extends Fragment {
             return;
         }
 
-        // Локальные фото пока нельзя загрузить: API не имеет upload-эндпоинта,
-        // поэтому не отправляем локальные content:// URI как фиктивные URL.
+        setSubmitting(true);
+
+        if (!uploadedPhotoUrls.isEmpty() || selectedPhotos.isEmpty()) {
+            createPublication(title, description, uploadedPhotoUrls);
+            return;
+        }
+
+        imageUploadRepository.uploadImages(selectedPhotos, new ApiCallback<List<String>>() {
+            @Override
+            public void onSuccess(List<String> urls) {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                uploadedPhotoUrls.clear();
+                uploadedPhotoUrls.addAll(urls);
+                createPublication(title, description, uploadedPhotoUrls);
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                if (!isAdded() || binding == null) {
+                    return;
+                }
+                setSubmitting(false);
+                Toast.makeText(requireContext(), R.string.settings_photo_error,
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void createPublication(String title, String description, List<String> photoUrls) {
+        String coverUrl = photoUrls.isEmpty() ? null : photoUrls.get(0);
+        List<String> photos = photoUrls.isEmpty() ? null : new ArrayList<>(photoUrls);
         CreatePublicationRequest request = new CreatePublicationRequest(
                 travelId,
                 title,
                 description,
-                null,
-                null
+                coverUrl,
+                photos
         );
 
-        setSubmitting(true);
         feedRepository.createPublication(request, new ApiCallback<PublicationResponse>() {
             @Override
             public void onSuccess(PublicationResponse data) {
@@ -227,12 +263,8 @@ public class PublishTravelFragment extends Fragment {
                     return;
                 }
                 setSubmitting(false);
-                String message = FeedItems.errorMessage(
-                        requireContext(),
-                        error,
-                        getString(R.string.publication_error)
-                );
-                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), R.string.publication_error,
+                        Toast.LENGTH_LONG).show();
             }
         });
     }

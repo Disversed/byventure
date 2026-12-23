@@ -140,7 +140,9 @@
     <string name="profile_untitled">Без названия</string>
     <string name="profile_trip_fallback">Путешествие</string>
     <string name="action_retry">Повторить</string>
-
+    <string name="archive_tab_description">Описание</string>
+    <string name="archive_tab_route">Маршрут</string>
+    <string name="archive_tab_events">События</string>
     <string name="feed_empty">Нет доступных путешествий</string>
     <string name="feed_loading">Загрузка ленты…</string>
     <string name="feed_error">Не удалось загрузить ленту</string>
@@ -191,4 +193,14 @@
     <string name="publication_detail_no_tickets">Билетов и броней нет</string>
     <string name="publication_detail_load_error">Не удалось загрузить данные поездки</string>
     <string name="publication_detail_duration">Дней путешествия: %1$d</string>
+
+    <!-- Настройки профиля -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_change_photo">Сменить фото</string>
+    <string name="settings_username_label">Имя пользователя</string>
+    <string name="settings_save_name">Сохранить имя</string>
+    <string name="settings_logout">Выйти из аккаунта</string>
+    <string name="settings_saved">Профиль сохранён</string>
+    <string name="settings_error">Не удалось сохранить профиль</string>
+    <string name="settings_photo_error">Не удалось загрузить фото</string>
 </resources>

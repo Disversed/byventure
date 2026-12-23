@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,10 +19,11 @@ import com.byventure.app.data.remote.dto.response.TicketResponse;
 import com.byventure.app.data.remote.dto.response.TravelResponse;
 import com.byventure.app.data.repository.TripRepository;
 import com.byventure.app.databinding.FragmentPublicationDetailBinding;
+import com.byventure.app.ui.common.RemoteImageLoader;
 
 import java.util.List;
 
-/** Просмотр публикации из ленты, избранного или профиля. */
+/** Детали опубликованного путешествия с вкладками «Описание», «Маршрут», «События». */
 public class PublicationDetailFragment extends Fragment {
 
     private FragmentPublicationDetailBinding binding;
@@ -51,14 +53,18 @@ public class PublicationDetailFragment extends Fragment {
         travelId = args == null ? -1L : args.getLong(PublicationExtras.ARG_TRAVEL_ID, -1L);
         initialTitle = args == null ? null : args.getString(PublicationExtras.ARG_TITLE);
         initialDescription = args == null ? null : args.getString(PublicationExtras.ARG_DESCRIPTION);
+        String photoUrl = args == null ? null : args.getString(PublicationExtras.ARG_PHOTO_URL);
 
         tripRepository = new TripRepository(requireContext());
+        RemoteImageLoader.bind(binding.ivPublicationDetailPhoto, photoUrl);
 
-        binding.tvPublicationDetailTitle.setText(
-                TripDetailRenderer.textOr(initialTitle, getString(R.string.profile_untitled)));
+        String title = TripDetailRenderer.textOr(
+                initialTitle, getString(R.string.profile_untitled));
+        binding.tvPublicationDetailTitle.setText(title);
+        setToolbarTitle(title);
 
         if (initialDescription != null && !initialDescription.trim().isEmpty()) {
-            binding.tvPublicationDetailDescription.setText(initialDescription);
+            binding.tvPublicationDetailDescription.setText(initialDescription.trim());
             binding.tvPublicationDetailDescription.setTextColor(
                     ContextCompat.getColor(requireContext(), R.color.black));
         } else {
@@ -67,10 +73,39 @@ public class PublicationDetailFragment extends Fragment {
                     ContextCompat.getColor(requireContext(), R.color.secondary_text));
         }
 
+        binding.publicationTabs.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) {
+                return;
+            }
+            if (checkedId == R.id.btnPublicationDescription) {
+                showPublicationTab(0);
+            } else if (checkedId == R.id.btnPublicationRoute) {
+                showPublicationTab(1);
+            } else if (checkedId == R.id.btnPublicationEvents) {
+                showPublicationTab(2);
+            }
+        });
+
+        binding.publicationTabs.check(R.id.btnPublicationDescription);
+        showPublicationTab(0);
+
         loadTravelData();
     }
+    private void showPublicationTab(int tab) {
+        binding.pagePublicationDescription.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
+        binding.pagePublicationRoute.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+        binding.pagePublicationEvents.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
+    }
 
-    /** Догружает даты поездки, события и билеты по travelId связанной публикации. */
+    private void setToolbarTitle(String title) {
+        if (getActivity() == null) {
+            return;
+        }
+        TextView toolbarTitle = getActivity().findViewById(R.id.tvToolbarTitle);
+        if (toolbarTitle != null) {
+            toolbarTitle.setText(title);
+        }
+    }
     private void loadTravelData() {
         if (travelId <= 0L) {
             binding.tvPublicationDetailError.setVisibility(View.VISIBLE);
@@ -87,13 +122,20 @@ public class PublicationDetailFragment extends Fragment {
                 if (travel != null) {
                     if ((initialTitle == null || initialTitle.trim().isEmpty())
                             && travel.getTitle() != null && !travel.getTitle().trim().isEmpty()) {
-                        binding.tvPublicationDetailTitle.setText(travel.getTitle().trim());
+                        String loadedTitle = travel.getTitle().trim();
+                        binding.tvPublicationDetailTitle.setText(loadedTitle);
+                        setToolbarTitle(loadedTitle);
                     }
                     String dates = TripDetailRenderer.formatDates(
                             travel.getStartDate(), travel.getEndDate());
                     if (!dates.isEmpty()) {
                         binding.tvPublicationDetailDates.setText(dates);
                         binding.tvPublicationDetailDates.setVisibility(View.VISIBLE);
+                    }
+                    if (travel.getDurationDays() > 0) {
+                        binding.tvPublicationDetailDuration.setText(
+                                getString(R.string.publication_detail_duration, travel.getDurationDays()));
+                        binding.tvPublicationDetailDuration.setVisibility(View.VISIBLE);
                     }
                 }
             }

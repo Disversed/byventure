@@ -17,13 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Загрузка архива пользователя и автоматическое добавление завершённых
- * путешествий в архив. Не изменяет существующий TripRepository.
- */
 public final class ArchiveRepository {
-
-    private static final boolean TEST_ARCHIVE_ALL_TRAVELS = true;
 
     private final ByVentureApi api;
 
@@ -31,78 +25,45 @@ public final class ArchiveRepository {
         api = ApiClient.get(context).api();
     }
 
-    /**
-     * Получает все поездки и архив пользователя, затем последовательно отправляет
-     * незаархивированные завершённые поездки в архив и возвращает итоговый список.
-     */
     public void loadArchivedTravels(Long userId,
                                     ApiCallback<List<TravelListItemResponse>> callback) {
-        if (userId == null) {
-            callback.onError(ApiError.local("Не удалось определить пользователя"));
-            return;
-        }
+        ApiCalls.enqueue(api.getTravels(), new ApiCallback<List<TravelListItemResponse>>() {
+            @Override
+            public void onSuccess(List<TravelListItemResponse> travels) {
+                ApiCalls.enqueue(api.getArchived(userId),
+                        new ApiCallback<List<ArchivedResponse>>() {
+                            @Override
+                            public void onSuccess(List<ArchivedResponse> archived) {
+                                Set<Long> archivedIds = new HashSet<>();
+                                for (ArchivedResponse item : archived) {
+                                    archivedIds.add(item.getTravelId());
+                                }
 
-        ApiCalls.enqueue(
-                api.getTravels(),
-                new ApiCallback<List<TravelListItemResponse>>() {
-                    @Override
-                    public void onSuccess(List<TravelListItemResponse> travels) {
-                        if (travels == null) {
-                            callback.onError(ApiError.local("Не удалось загрузить путешествия"));
-                            return;
-                        }
-
-                        ApiCalls.enqueue(
-                                api.getArchived(userId),
-                                new ApiCallback<List<ArchivedResponse>>() {
-                                    @Override
-                                    public void onSuccess(List<ArchivedResponse> archived) {
-                                        Set<Long> archivedIds = new HashSet<>();
-                                        if (archived != null) {
-                                            for (ArchivedResponse item : archived) {
-                                                if (item.getTravelId() != null) {
-                                                    archivedIds.add(item.getTravelId());
-                                                }
-                                            }
-                                        }
-
-                                        List<TravelListItemResponse> toArchive = new ArrayList<>();
-                                        LocalDate today = LocalDate.now();
-                                        for (TravelListItemResponse travel : travels) {
-                                            if (travel.getId() == null
-                                                    || travel.getEndDate() == null) {
-                                                continue;
-                                            }
-                                            boolean isFinished =
-                                                    TEST_ARCHIVE_ALL_TRAVELS
-                                                            || travel.getEndDate().isBefore(today);
-                                            boolean isNotArchived =
-                                                    !archivedIds.contains(travel.getId());
-                                            if (isFinished && isNotArchived) {
-                                                toArchive.add(travel);
-                                            }
-                                        }
-
-                                        archiveNext(toArchive, 0, archivedIds, travels, callback);
-                                    }
-
-                                    @Override
-                                    public void onError(ApiError error) {
-                                        callback.onError(error);
+                                List<TravelListItemResponse> toArchive = new ArrayList<>();
+                                LocalDate today = LocalDate.now();
+                                for (TravelListItemResponse travel : travels) {
+                                    boolean isFinished = travel.getEndDate().isBefore(today);
+                                    if (isFinished && !archivedIds.contains(travel.getId())) {
+                                        toArchive.add(travel);
                                     }
                                 }
-                        );
-                    }
+                                archiveNext(toArchive, 0, archivedIds, travels, callback);
+                            }
 
-                    @Override
-                    public void onError(ApiError error) {
-                        callback.onError(error);
-                    }
-                }
-        );
+                            @Override
+                            public void onError(ApiError error) {
+                                callback.onError(error);
+                            }
+                        });
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                callback.onError(error);
+            }
+        });
     }
 
-    /** Рекурсивно архивирует следующую поездку из очереди, чтобы не слать запросы одновременно. */
     private void archiveNext(List<TravelListItemResponse> toArchive,
                              int index,
                              Set<Long> archivedIds,
@@ -120,8 +81,7 @@ public final class ArchiveRepository {
         }
 
         TravelListItemResponse travel = toArchive.get(index);
-        ApiCalls.enqueue(
-                api.createArchived(new CreateArchivedRequest(travel.getId())),
+        ApiCalls.enqueue(api.createArchived(new CreateArchivedRequest(travel.getId())),
                 new ApiCallback<ArchivedResponse>() {
                     @Override
                     public void onSuccess(ArchivedResponse response) {
@@ -133,7 +93,6 @@ public final class ArchiveRepository {
                     public void onError(ApiError error) {
                         callback.onError(error);
                     }
-                }
-        );
+                });
     }
 }

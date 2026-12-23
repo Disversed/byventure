@@ -1,130 +1,283 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/page_background"
     android:orientation="vertical">
 
-    <ScrollView
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/archiveTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnArchiveDescription"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:checkable="true"
+            android:checked="true"
+            android:fontFamily="@font/rubik_family"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/archive_tab_description"
+            android:textAllCaps="false"
+            android:textColor="@color/profile_tab_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/profile_tab_background"
+            app:cornerRadius="12dp"
+            app:strokeWidth="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnArchiveRoute"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:checkable="true"
+            android:fontFamily="@font/rubik_family"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/archive_tab_route"
+            android:textAllCaps="false"
+            android:textColor="@color/profile_tab_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/profile_tab_background"
+            app:cornerRadius="12dp"
+            app:strokeWidth="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnArchiveEvents"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:checkable="true"
+            android:fontFamily="@font/rubik_family"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/archive_tab_events"
+            android:textAllCaps="false"
+            android:textColor="@color/profile_tab_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/profile_tab_background"
+            app:cornerRadius="12dp"
+            app:strokeWidth="0dp" />
+
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <!-- Содержимое вкладок -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:fillViewport="true"
-        android:scrollbars="none">
+        android:layout_weight="1">
 
-        <LinearLayout
+        <!-- Вкладка «Описание» -->
+        <ScrollView
+            android:id="@+id/pageArchiveDescription"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingTop="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="24dp">
-
-            <TextView
-                android:id="@+id/tvArchiveDetailTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/rubik_family"
-                android:textColor="@color/black"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                tools:text="Исторический Брест" />
-
-            <TextView
-                android:id="@+id/tvArchiveDetailDates"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:fontFamily="@font/rubik_family"
-                android:textColor="@color/secondary_text"
-                android:textSize="14sp"
-                android:visibility="gone"
-                tools:text="19 ноября 2026 — 22 ноября 2026" />
-
-            <TextView
-                android:id="@+id/tvArchiveDetailDuration"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/rubik_family"
-                android:textColor="@color/secondary_text"
-                android:textSize="14sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:fontFamily="@font/rubik_family"
-                android:text="@string/publication_detail_events"
-                android:textColor="@color/black"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+            android:layout_height="match_parent"
+            android:background="@color/page_background"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="visible">
 
             <LinearLayout
-                android:id="@+id/archiveEventsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="vertical" />
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="24dp">
 
-            <TextView
-                android:id="@+id/tvArchiveEventsEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/rubik_family"
-                android:text="@string/publication_detail_no_events"
-                android:textColor="@color/secondary_text"
-                android:textSize="14sp"
-                android:visibility="gone" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:fontFamily="@font/rubik_family"
-                android:text="@string/publication_detail_tickets"
-                android:textColor="@color/black"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvArchiveDetailTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginEnd="4dp"
+                    android:fontFamily="@font/rubik_family"
+                    android:textColor="@color/black"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    tools:text="Исторический Брест" />
+
+                <TextView
+                    android:id="@+id/tvArchiveDetailDates"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="4dp"
+                    android:fontFamily="@font/rubik_family"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    tools:text="19 ноября 2026 - 22 ноября 2026" />
+
+                <TextView
+                    android:id="@+id/tvArchiveDetailDuration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:fontFamily="@font/rubik_family"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    tools:text="Дней путешествия: 4" />
+
+                <TextView
+                    android:id="@+id/tvArchiveDetailDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_feed_description"
+                    android:fontFamily="@font/rubik_family"
+                    android:padding="16dp"
+                    android:text="@string/publication_description_empty"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="16sp" />
+
+            </LinearLayout>
+
+        </ScrollView>
+
+        <!-- Вкладка «Маршрут» -->
+        <ScrollView
+            android:id="@+id/pageArchiveRoute"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/page_background"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="gone">
 
             <LinearLayout
-                android:id="@+id/archiveTicketsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:orientation="vertical" />
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="24dp">
 
-            <TextView
-                android:id="@+id/tvArchiveTicketsEmpty"
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/rubik_family"
+                    android:text="@string/archive_tab_route"
+                    android:textColor="@color/black"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/archiveTicketsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tvArchiveTicketsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/rubik_family"
+                    android:text="@string/publication_detail_no_tickets"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+        </ScrollView>
+
+        <!-- Вкладка «События» -->
+        <ScrollView
+            android:id="@+id/pageArchiveEvents"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/page_background"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/rubik_family"
-                android:text="@string/publication_detail_no_tickets"
-                android:textColor="@color/secondary_text"
-                android:textSize="14sp"
-                android:visibility="gone" />
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="24dp">
 
-            <TextView
-                android:id="@+id/tvArchiveDetailError"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:fontFamily="@font/rubik_family"
-                android:text="@string/publication_detail_load_error"
-                android:textColor="@color/error"
-                android:textSize="14sp"
-                android:visibility="gone" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/rubik_family"
+                    android:text="@string/archive_tab_events"
+                    android:textColor="@color/black"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
-        </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/archiveEventsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
 
-    </ScrollView>
+                <TextView
+                    android:id="@+id/tvArchiveEventsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/rubik_family"
+                    android:text="@string/publication_detail_no_events"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
 
+            </LinearLayout>
+
+        </ScrollView>
+
+    </FrameLayout>
+
+    <!-- Ошибка загрузки -->
+    <TextView
+        android:id="@+id/tvArchiveDetailError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/rubik_family"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:text="@string/publication_detail_load_error"
+        android:textColor="@color/error"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <!-- Закреплённая нижняя кнопка -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

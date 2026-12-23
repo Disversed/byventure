@@ -4,9 +4,11 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -18,10 +20,10 @@ import com.byventure.app.data.remote.dto.response.TicketResponse;
 import com.byventure.app.data.remote.dto.response.TravelResponse;
 import com.byventure.app.data.repository.TripRepository;
 import com.byventure.app.databinding.FragmentArchiveTripDetailBinding;
+import com.byventure.app.ui.common.RemoteImageLoader;
 
 import java.util.List;
 
-/** Детали архивной поездки с переходом к созданию публикации. */
 public class ArchiveTripDetailFragment extends Fragment {
 
     private FragmentArchiveTripDetailBinding binding;
@@ -30,6 +32,8 @@ public class ArchiveTripDetailFragment extends Fragment {
     private long travelId = -1L;
     @Nullable
     private String currentTitle;
+    @Nullable
+    private String initialDescription;
     private int requestGeneration = 0;
 
     @Nullable
@@ -48,16 +52,60 @@ public class ArchiveTripDetailFragment extends Fragment {
         Bundle args = getArguments();
         travelId = args == null ? -1L : args.getLong(PublicationExtras.ARG_TRAVEL_ID, -1L);
         currentTitle = args == null ? null : args.getString(PublicationExtras.ARG_TITLE);
+        initialDescription = args == null ? null : args.getString(PublicationExtras.ARG_DESCRIPTION);
+        String photoUrl = args == null ? null : args.getString(PublicationExtras.ARG_PHOTO_URL);
 
         tripRepository = new TripRepository(requireContext());
-        binding.tvArchiveDetailTitle.setText(
-                TripDetailRenderer.textOr(currentTitle, getString(R.string.profile_trip_fallback)));
+
+        String title = TripDetailRenderer.textOr(currentTitle, getString(R.string.profile_trip_fallback));
+        binding.tvArchiveDetailTitle.setText(title);
+        setToolbarTitle(title);
+
+        if (initialDescription != null && !initialDescription.trim().isEmpty()) {
+            binding.tvArchiveDetailDescription.setText(initialDescription.trim());
+            binding.tvArchiveDetailDescription.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.black));
+        } else {
+            binding.tvArchiveDetailDescription.setText(R.string.publication_description_empty);
+            binding.tvArchiveDetailDescription.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.secondary_text));
+        }
+
+        binding.archiveTabs.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) {
+                return;
+            }
+            if (checkedId == R.id.btnArchiveDescription) {
+                showArchiveTab(0);
+            } else if (checkedId == R.id.btnArchiveRoute) {
+                showArchiveTab(1);
+            } else if (checkedId == R.id.btnArchiveEvents) {
+                showArchiveTab(2);
+            }
+        });
+
+        binding.archiveTabs.check(R.id.btnArchiveDescription);
+        showArchiveTab(0);
 
         binding.btnArchivePublish.setOnClickListener(v -> openPublishScreen());
         loadTravelData();
     }
 
-    /** Открывает экран создания публикации для текущего архивного путешествия. */
+    private void showArchiveTab(int tab) {
+        binding.pageArchiveDescription.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
+        binding.pageArchiveRoute.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
+        binding.pageArchiveEvents.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
+    }
+
+    private void setToolbarTitle(String title) {
+        if (getActivity() == null) {
+            return;
+        }
+        TextView toolbarTitle = getActivity().findViewById(R.id.tvToolbarTitle);
+        if (toolbarTitle != null) {
+            toolbarTitle.setText(title);
+        }
+    }
     private void openPublishScreen() {
         if (travelId <= 0L) {
             return;
@@ -71,7 +119,6 @@ public class ArchiveTripDetailFragment extends Fragment {
                 .navigate(R.id.action_archiveTripDetailFragment_to_publishTravelFragment, args);
     }
 
-    /** Загружает данные поездки, её события и билеты для карточки архивного путешествия. */
     private void loadTravelData() {
         if (travelId <= 0L) {
             binding.tvArchiveDetailError.setVisibility(View.VISIBLE);
@@ -91,6 +138,7 @@ public class ArchiveTripDetailFragment extends Fragment {
                 if (travel.getTitle() != null && !travel.getTitle().trim().isEmpty()) {
                     currentTitle = travel.getTitle().trim();
                     binding.tvArchiveDetailTitle.setText(currentTitle);
+                    setToolbarTitle(currentTitle);
                 }
                 String dates = TripDetailRenderer.formatDates(
                         travel.getStartDate(), travel.getEndDate());

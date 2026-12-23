@@ -6,11 +6,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -22,26 +20,18 @@ import com.byventure.app.R;
 import com.byventure.app.data.remote.ApiCallback;
 import com.byventure.app.data.remote.ApiError;
 import com.byventure.app.ui.publication.PublicationExtras;
-import com.google.android.material.button.MaterialButton;
 
-import java.util.List;
+import java.util.Collections;
 
-/**
- * Экран ленты публикаций других пользователей.
- * Показывает загрузку/ошибку/пустоту, поддерживает свайп-обновление,
- * открытие публикации и переключение избранного.
- */
 public class FeedFragment extends Fragment {
 
     private FeedViewModel viewModel;
     private FeedAdapter adapter;
 
-    private SwipeRefreshLayout swipeRefreshFeed;
     private RecyclerView recyclerView;
     private View feedStateContainer;
     private ProgressBar feedProgress;
     private TextView tvFeedState;
-    private MaterialButton btnFeedRetry;
 
     public static FeedFragment newInstance() {
         return new FeedFragment();
@@ -71,68 +61,35 @@ public class FeedFragment extends Fragment {
         viewModel = new ViewModelProvider(this)
                 .get(FeedViewModel.class);
 
-        swipeRefreshFeed = view.findViewById(R.id.swipeRefreshFeed);
         recyclerView = view.findViewById(R.id.rvTravels);
         feedStateContainer = view.findViewById(R.id.feedStateContainer);
         feedProgress = view.findViewById(R.id.feedProgress);
         tvFeedState = view.findViewById(R.id.tvFeedState);
-        btnFeedRetry = view.findViewById(R.id.btnFeedRetry);
 
         setupFeed();
 
-        swipeRefreshFeed.setColorSchemeResources(R.color.main);
-        swipeRefreshFeed.setOnRefreshListener(() -> {
-            if (viewModel.isLoading()) {
-                swipeRefreshFeed.setRefreshing(false);
-                return;
-            }
-            viewModel.loadFeed(true);
-            viewModel.refreshFavourites();
-        });
-
-        btnFeedRetry.setOnClickListener(v -> viewModel.loadFeed(true));
 
         viewModel.getItems().observe(getViewLifecycleOwner(), items -> {
             adapter.setItems(items);
             renderState();
         });
 
-        viewModel.getLoading().observe(getViewLifecycleOwner(), loading -> {
-            if (!Boolean.TRUE.equals(loading)) {
-                swipeRefreshFeed.setRefreshing(false);
-            }
-            renderState();
-        });
-
-        viewModel.getError().observe(getViewLifecycleOwner(), message -> {
-            if (message != null && hasItems() && isAdded() && getView() != null) {
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
-                viewModel.clearError();
-                return;
-            }
-            renderState();
-        });
 
         viewModel.getFavouriteIds().observe(getViewLifecycleOwner(), ids ->
                 adapter.setFavouriteIds(ids)
         );
 
-        viewModel.loadFeed(false);
+        viewModel.loadFeed();
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        // После возврата с деталей публикации обновляем ленту и избранное.
-        if (viewModel != null) {
-            viewModel.loadFeed(true);
-            viewModel.refreshFavourites();
-        }
+        viewModel.loadFeed();
+        viewModel.refreshFavourites();
     }
 
-    /** Настраивает двухколоночную сетку и адаптер карточек ленты. */
     private void setupFeed() {
-        // Сетка в две колонки
         StaggeredGridLayoutManager layoutManager =
                 new StaggeredGridLayoutManager(
                         2,
@@ -142,7 +99,7 @@ public class FeedFragment extends Fragment {
         recyclerView.setLayoutManager(layoutManager);
 
         adapter = new FeedAdapter(
-                null,
+                Collections.emptyList(),
                 this::openTravelDetails,
                 this::toggleFavourite
         );
@@ -150,70 +107,31 @@ public class FeedFragment extends Fragment {
         recyclerView.setAdapter(adapter);
     }
 
-    /** Проверяет, есть ли в ленте хотя бы одна загруженная карточка. */
-    private boolean hasItems() {
-        List<FeedAdapter.TravelItem> items = viewModel.getItems().getValue();
-        return items != null && !items.isEmpty();
-    }
-
-    /** Показывает прогресс, ошибку с кнопкой повтора или пустую ленту. */
     private void renderState() {
-        if (feedStateContainer == null || !isAdded() || getView() == null) {
-            return;
-        }
-
-        boolean hasItems = hasItems();
-        boolean loading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
-        String error = viewModel.getError().getValue();
-
+        boolean hasItems = !viewModel.getItems().getValue().isEmpty();
         if (hasItems) {
             feedStateContainer.setVisibility(View.GONE);
-            swipeRefreshFeed.setVisibility(View.VISIBLE);
             return;
         }
 
         feedStateContainer.setVisibility(View.VISIBLE);
-
-        if (loading || !viewModel.isFeedLoaded()) {
-            feedProgress.setVisibility(View.VISIBLE);
-            tvFeedState.setTextColor(ContextCompat.getColor(
-                    requireContext(), R.color.secondary_text));
-            tvFeedState.setText(R.string.feed_loading);
-            btnFeedRetry.setVisibility(View.GONE);
-        } else if (error != null) {
-            feedProgress.setVisibility(View.GONE);
-            tvFeedState.setTextColor(ContextCompat.getColor(
-                    requireContext(), R.color.error));
-            tvFeedState.setText(error);
-            btnFeedRetry.setVisibility(View.VISIBLE);
-        } else {
-            feedProgress.setVisibility(View.GONE);
-            tvFeedState.setTextColor(ContextCompat.getColor(
-                    requireContext(), R.color.secondary_text));
-            tvFeedState.setText(R.string.feed_empty);
-            btnFeedRetry.setVisibility(View.GONE);
-        }
+        boolean loading = Boolean.TRUE.equals(viewModel.getLoading().getValue());
+        feedProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        tvFeedState.setText(loading ? R.string.feed_loading : R.string.feed_empty);
     }
 
-    /** Открывает экран выбранной публикации и передаёт её данные через аргументы навигации. */
     private void openTravelDetails(FeedAdapter.TravelItem travel) {
-        if (travel == null || travel.getTravelId() <= 0L) {
-            return;
-        }
         Bundle args = new Bundle();
         args.putLong(PublicationExtras.ARG_TRAVEL_ID, travel.getTravelId());
         args.putLong(PublicationExtras.ARG_PUBLICATION_ID, travel.getPublicationId());
         args.putString(PublicationExtras.ARG_TITLE, travel.getTitle());
         args.putString(PublicationExtras.ARG_DESCRIPTION, travel.getDescription());
+        args.putString(PublicationExtras.ARG_PHOTO_URL, travel.getCoverPhotoUrl());
         NavHostFragment.findNavController(this)
                 .navigate(R.id.action_feedFragment_to_publicationDetailFragment, args);
     }
 
-    /** Переключает публикацию в избранном и сообщает об ошибке, если запрос не прошёл. */
     private void toggleFavourite(FeedAdapter.TravelItem travel) {
-        if (travel == null) {
-            return;
-        }
         viewModel.toggleFavourite(travel.getPublicationId(), new ApiCallback<Boolean>() {
             @Override
             public void onSuccess(Boolean data) {
@@ -221,15 +139,6 @@ public class FeedFragment extends Fragment {
 
             @Override
             public void onError(ApiError error) {
-                if (!isAdded() || getView() == null) {
-                    return;
-                }
-                String message = FeedItems.errorMessage(
-                        requireContext(),
-                        error,
-                        getString(R.string.feed_favourite_error)
-                );
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
             }
         });
     }

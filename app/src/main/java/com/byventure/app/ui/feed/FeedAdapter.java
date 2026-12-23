@@ -4,13 +4,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.byventure.app.R;
+import com.byventure.app.ui.common.RemoteImageLoader;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,10 +19,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Адаптер карточек публикаций в двухколоночной сетке ленты и избранного.
- * Отображает заголовок, высоту обложки и состояние закладки.
- */
 public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHolder> {
 
     private final List<TravelItem> travels = new ArrayList<>();
@@ -42,27 +39,19 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
             OnTravelClickListener listener,
             OnFavouriteClickListener favouriteListener
     ) {
-        if (travels != null) {
-            this.travels.addAll(travels);
-        }
+        this.travels.addAll(travels);
         this.listener = listener;
         this.favouriteListener = favouriteListener;
     }
 
-    /** Полностью заменяет список карточек и перерисовывает адаптер. */
-    public void setItems(@Nullable List<TravelItem> items) {
+    public void setItems(List<TravelItem> items) {
         travels.clear();
-        if (items != null) {
-            travels.addAll(items);
-        }
+        travels.addAll(items);
         notifyDataSetChanged();
     }
 
-    /** Обновляет набор id избранных публикаций для отрисовки закладок. */
-    public void setFavouriteIds(@Nullable Set<Long> ids) {
-        favouriteIds = ids == null
-                ? Collections.emptySet()
-                : new HashSet<>(ids);
+    public void setFavouriteIds(Set<Long> ids) {
+        favouriteIds = new HashSet<>(ids);
         notifyItemRangeChanged(0, travels.size());
     }
 
@@ -85,14 +74,8 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
     ) {
         TravelItem travel = travels.get(position);
 
-        String title = travel.getTitle();
-        if (title == null || title.trim().isEmpty()) {
-            title = holder.itemView.getContext()
-                    .getString(R.string.profile_untitled);
-        }
-        holder.title.setText(title);
+        holder.title.setText(travel.getTitle());
 
-        // Задаём индивидуальную высоту заглушки
         ViewGroup.LayoutParams params =
                 holder.image.getLayoutParams();
 
@@ -103,6 +86,7 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
         );
 
         holder.image.setLayoutParams(params);
+        RemoteImageLoader.bind(holder.image, travel.getCoverPhotoUrl());
 
         boolean favourite = favouriteIds.contains(travel.getPublicationId());
         holder.bookmark.setImageResource(
@@ -110,27 +94,9 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
                         ? R.drawable.ic_bookmark_feed
                         : R.drawable.ic_bookmark_outline_feed
         );
-        holder.bookmark.setContentDescription(
-                holder.itemView.getContext().getString(
-                        favourite
-                                ? R.string.feed_favourite_remove
-                                : R.string.feed_favourite_add
-                )
-        );
 
-        // Открытие выбранного путешествия
-        holder.itemView.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onTravelClick(travel);
-            }
-        });
-
-        // Добавление/удаление из избранного
-        holder.bookmark.setOnClickListener(v -> {
-            if (favouriteListener != null) {
-                favouriteListener.onFavouriteClick(travel);
-            }
-        });
+        holder.itemView.setOnClickListener(v -> listener.onTravelClick(travel));
+        holder.bookmark.setOnClickListener(v -> favouriteListener.onFavouriteClick(travel));
     }
 
     @Override
@@ -140,7 +106,7 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
 
     static class TravelViewHolder extends RecyclerView.ViewHolder {
 
-        View image;
+        ImageView image;
         TextView title;
         ImageButton bookmark;
 
@@ -153,7 +119,6 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
         }
     }
 
-    /** Модель одной карточки публикации: id, заголовок, описание и высота обложки. */
     public static class TravelItem {
 
         private final long publicationId;
@@ -161,19 +126,22 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
         private final String title;
         private final String description;
         private final int imageHeight;
+        private final String coverPhotoUrl;
 
         public TravelItem(
                 long publicationId,
                 long travelId,
                 String title,
                 String description,
-                int imageHeight
+                int imageHeight,
+                String coverPhotoUrl
         ) {
             this.publicationId = publicationId;
             this.travelId = travelId;
             this.title = title;
             this.description = description;
             this.imageHeight = imageHeight;
+            this.coverPhotoUrl = coverPhotoUrl;
         }
 
         public long getPublicationId() {
@@ -194,6 +162,10 @@ public class FeedAdapter extends RecyclerView.Adapter<FeedAdapter.TravelViewHold
 
         public int getImageHeight() {
             return imageHeight;
+        }
+
+        public String getCoverPhotoUrl() {
+            return coverPhotoUrl;
         }
     }
 }
